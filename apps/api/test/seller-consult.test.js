@@ -1,8 +1,9 @@
 // EXPOOPSMVP-33/34/35/36: 셀러 QR 검증, 초안 자동입력, 예외, 수정 저장
 import { describe, it, expect } from 'vitest';
-import { makeTestApp, get, post, patch } from './helpers.js';
+import { makeTestApp, get, post, patch, checkInMatchedInterpreter } from './helpers.js';
 
 async function arriveAndAnswer(app, badges, matches) {
+  await checkInMatchedInterpreter(app, badges, matches);
   const buyer = badges.find((b) => b.id === matches[0].buyer_badge_id);
   const arr = await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
   await post(app, `/api/calls/${arr.json.call.id}/answer`);

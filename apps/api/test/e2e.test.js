@@ -1,7 +1,7 @@
 // EXPOOPSMVP-37: 정상 5분 플로우 통합 검증
 // EXPOOPSMVP-38: 예외 4종 (중복 스캔, 매칭 없음, 호출 취소, 네트워크 재연결)
 import { describe, it, expect } from 'vitest';
-import { makeTestApp, get, post, patch } from './helpers.js';
+import { makeTestApp, get, post, patch, checkInMatchedInterpreter } from './helpers.js';
 
 describe('E2E: 정상 5분 플로우', () => {
   it('시드 → 출근 → 도착 → 호출 → 응답 → 상담시작 → 셀러스캔 → 초안', async () => {
@@ -62,6 +62,7 @@ describe('E2E: 예외 4종', () => {
 
   it('호출 취소 후 응답 거부', async () => {
     const { app, badges, matches } = makeTestApp();
+    await checkInMatchedInterpreter(app, badges, matches);
     const buyer = badges.find((b) => b.id === matches[0].buyer_badge_id);
     const arr = await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
     await post(app, `/api/calls/${arr.json.call.id}/transition`, { to: 'cancelled' });

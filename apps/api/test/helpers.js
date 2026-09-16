@@ -28,3 +28,9 @@ export async function req(app, method, path, body) {
 export const get = (app, path) => req(app, 'GET', path);
 export const post = (app, path, body) => req(app, 'POST', path, body ?? {});
 export const patch = (app, path, body) => req(app, 'PATCH', path, body ?? {});
+
+// 매칭된 통역사를 출근 처리 (buyer-arrive 전제조건)
+export async function checkInMatchedInterpreter(app, badges, matches, matchIndex = 0) {
+  const interp = badges.find((b) => b.id === matches[matchIndex].interpreter_badge_id);
+  return post(app, '/api/scan/attendance', { publicId: interp.public_id, mode: 'check_in' });
+}

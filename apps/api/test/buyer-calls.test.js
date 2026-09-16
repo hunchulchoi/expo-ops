@@ -1,7 +1,7 @@
 // EXPOOPSMVP-24/25/26/27: 바이어 도착, 매칭 조회, 예외, 호출 생성
 // EXPOOPSMVP-28/29/32: 호출 상태머신, 응답, 예외
 import { describe, it, expect } from 'vitest';
-import { makeTestApp, get, post } from './helpers.js';
+import { makeTestApp, get, post, checkInMatchedInterpreter } from './helpers.js';
 
 const buyerWithMatch = (badges, matches) =>
   badges.find((b) => b.id === matches[0].buyer_badge_id);
@@ -11,6 +11,7 @@ const buyerNoMatch = (badges, matches) =>
 describe('buyer arrive', () => {
   it('valid buyer scan → arrival + match + call created', async () => {
     const { app, badges, matches } = makeTestApp();
+    await checkInMatchedInterpreter(app, badges, matches);
     const buyer = buyerWithMatch(badges, matches);
     const res = await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
     expect(res.status).toBe(201);
@@ -22,6 +23,7 @@ describe('buyer arrive', () => {
 
   it('duplicate arrival → DUPLICATE_ARRIVAL', async () => {
     const { app, badges, matches } = makeTestApp();
+    await checkInMatchedInterpreter(app, badges, matches);
     const buyer = buyerWithMatch(badges, matches);
     await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
     const res = await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
@@ -41,6 +43,38 @@ describe('buyer arrive', () => {
     expect(cnt).toBe(0);
   });
 
+  it('EXPOOPSMVP-42: checked-out interpreter → INTERPRETER_ABSENT', async () => {
+    const { app, badges, matches } = makeTestApp();
+    const interp = badges.find((b) => b.id === matches[0].interpreter_badge_id);
+    const buyer = badges.find((b) => b.id === matches[0].buyer_badge_id);
+    // 출근 후 퇴근 → 현장에 없음
+    await post(app, '/api/scan/attendance', { publicId: interp.public_id, mode: 'check_in' });
+    await post(app, '/api/scan/attendance', { publicId: interp.public_id, mode: 'check_out' });
+    const res = await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
+    expect(res.status).toBe(400);
+    expect(res.json.error.code).toBe('INTERPRETER_ABSENT');
+    // 도착 기록·호출이 남지 않아야 한다
+    expect(res.json.call).toBeUndefined();
+  });
+
+  it('EXPOOPSMVP-42: never-checked-in interpreter → INTERPRETER_ABSENT', async () => {
+    const { app, badges, matches } = makeTestApp();
+    const buyer = badges.find((b) => b.id === matches[0].buyer_badge_id);
+    const res = await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
+    expect(res.status).toBe(400);
+    expect(res.json.error.code).toBe('INTERPRETER_ABSENT');
+  });
+
+  it('EXPOOPSMVP-42: checked-in interpreter → call created normally', async () => {
+    const { app, badges, matches } = makeTestApp();
+    const interp = badges.find((b) => b.id === matches[0].interpreter_badge_id);
+    const buyer = badges.find((b) => b.id === matches[0].buyer_badge_id);
+    await post(app, '/api/scan/attendance', { publicId: interp.public_id, mode: 'check_in' });
+    const res = await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
+    expect(res.status).toBe(201);
+    expect(res.json.call.status).toBe('calling');
+  });
+
   it('non-buyer badge → WRONG_ROLE', async () => {
     const { app, badges } = makeTestApp();
     const pid = badges.find((b) => b.role === 'interpreter').public_id;
@@ -52,6 +86,7 @@ describe('buyer arrive', () => {
 
 describe('call state machine', () => {
   async function makeCall(app, badges, matches) {
+    await checkInMatchedInterpreter(app, badges, matches);
     const buyer = buyerWithMatch(badges, matches);
     const res = await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
     return res.json.call;

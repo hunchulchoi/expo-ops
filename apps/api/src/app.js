@@ -257,6 +257,8 @@ export function createApp(db) {
       if (lastAttendance(badge.id)) throw err.duplicateArrival();
       const match = db.prepare('SELECT * FROM matches WHERE buyer_badge_id=? AND event_id=?').get(badge.id, event.id);
       if (!match) throw err.matchNotFound();
+      // EXPOOPSMVP-42: 출근 중(현장) 통역사에게만 호출 배정
+      if (lastAttendance(match.interpreter_badge_id)?.type !== 'check_in') throw err.interpreterAbsent();
       const callId = randomUUID();
       const arrivalId = randomUUID();
       const ts = now();

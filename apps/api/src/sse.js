@@ -8,7 +8,7 @@ export function createSseHub() {
       connection: 'keep-alive',
       'x-accel-buffering': 'no',
     });
-    res.write('event: ping\ndata: {}\n\n');
+    res.write('retry: 3000\nevent: ping\ndata: {}\n\n');
     clients.add(res);
     res.on('error', () => clients.delete(res));
     req.on('close', () => clients.delete(res));

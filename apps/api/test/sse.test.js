@@ -1,6 +1,6 @@
 // EXPOOPSMVP-23/31: SSE로 출결·호출 변경 브로드캐스트
 import { describe, it, expect } from 'vitest';
-import { makeTestApp, post } from './helpers.js';
+import { makeTestApp, post, checkInMatchedInterpreter } from './helpers.js';
 
 describe('SSE', () => {
   it('attendance.updated + call.updated broadcast on changes', async () => {
@@ -30,7 +30,7 @@ describe('SSE', () => {
         } catch { /* aborted */ }
       })();
 
-      const interp = badges.find((b) => b.role === 'interpreter');
+      const interp = badges.find((b) => b.id === matches[0].interpreter_badge_id);
       await post(app, '/api/scan/attendance', { publicId: interp.public_id, mode: 'check_in' });
       const buyer = badges.find((b) => b.id === matches[0].buyer_badge_id);
       const arr = await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
