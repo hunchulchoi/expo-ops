@@ -3,7 +3,7 @@ import { openDb } from './db.js';
 import { seedSampleData } from './seed.js';
 
 const DB_PATH = process.env.DB_PATH ?? new URL('../data/expo-ops.db', import.meta.url).pathname;
-const PORT = process.env.PORT ?? 3001;
+const PORT = process.env.PORT ?? 3101;
 
 const db = openDb(DB_PATH);
 if (!db.prepare('SELECT 1 FROM events LIMIT 1').get()) {

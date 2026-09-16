@@ -1,0 +1,64 @@
+# ExpoOps MVP — 시스템 구성
+
+모노레포: `apps/api` (Express + node:sqlite) + `apps/web` (Vue 3 + Vite + Pinia + Router)
+
+## 실행
+
+```bash
+npm install
+npm run seed -w apps/api     # 샘플 데이터 시드 (선택 — 서버 최초 기동 시 자동)
+npm run dev -w apps/api      # API :3101
+npm run dev -w apps/web      # Web :5173 (/api → 3101 프록시)
+npm test                     # 전체 테스트 (api 47 + web 3)
+```
+
+환경변수: `PORT`(기본 3101), `DB_PATH`(기본 apps/api/data/expo-ops.db)
+
+## 데이터 모델 (SQLite)
+
+- `events`: id, name, starts_at, ends_at, check_in_deadline_at, status
+- `badges`: id, public_id(24자 랜덤, unique), event_id, role(interpreter|buyer|seller|staff), display_name, org_name, active
+- `attendance_records`: id, event_id, badge_id, type(check_in|check_out), scanned_at, is_late, corrected_by/at, note
+- `matches`: id, event_id, buyer_badge_id, interpreter_badge_id, seller_badge_id, slot_label — (event_id,buyer_badge_id) unique
+- `calls`: id, event_id, match_id, buyer_badge_id, interpreter_badge_id, status(waiting|calling|answered|consulting|cancelled|done), created_at, updated_at, answered_at, consult_draft(JSON)
+
+관계: Event 1—* Badge/Match/Attendance/Call, Call → Match.
+
+## API 계약
+
+에러 형식: `{"error":{"code":"...","message":"한글"}}`
+
+| Method | Path | 설명 |
+|---|---|---|
+| GET | /api/event/current | 현재 active 행사 |
+| POST | /api/seed | 샘플 리셋 |
+| GET | /api/badges[?withQr=1] | 명찰 목록 (+qrPayload) |
+| POST | /api/badges | 명찰 생성 {role,displayName,orgName} |
+| GET | /api/badges/:publicId | 명찰 조회 + eventValid |
+| GET | /api/matches?buyerBadgeId=\|sellerBadgeId= | 매칭 조회 |
+| POST | /api/matches | 매칭 생성 (중복 바이어 → MATCH_DUPLICATE) |
+| POST | /api/scan/attendance | {publicId\|qr, mode} 출퇴근 스캔 |
+| PATCH | /api/attendance/:id | 기록 정정 (corrected_by/at 자동) |
+| GET | /api/attendance/summary | 출근·지각·미출근 + 기록 목록 |
+| POST | /api/scan/buyer-arrive | 바이어 도착 → 매칭 조회 → Call(calling) 생성 |
+| POST | /api/scan/seller | 셀러 스캔 → 상담 초안 데이터 반환 |
+| GET | /api/calls, /api/calls/:id | 호출 목록/상세 |
+| POST | /api/calls/:id/answer | 통역사 응답 (calling→answered) |
+| POST | /api/calls/:id/transition | {to} 상태 전이 |
+| PATCH | /api/calls/:id/draft | 상담 초안 수정 저장 |
+| GET | /api/sse | SSE: `attendance.updated`, `call.updated` (+25s ping) |
+
+## 운영 규칙
+
+- QR payload: `{"t":"badge","id":"<publicId 24자>","e":"<eventId>"}` — 개인정보 없음. 텍스트 publicId 직접 입력도 허용.
+- 출퇴근: 동일 타입 30초 내 반복 → DUPLICATE_SCAN. check_in 후 check_out만 허용 (INVALID_SEQUENCE). check_in 시각 > check_in_deadline_at → isLate.
+- 바이어 도착: 도착 기록 선저장 → 매칭 없으면 MATCH_NOT_FOUND(도착은 기록됨) → 매칭 있으면 Call(status=calling) 자동 생성.
+- 호출 전이: waiting→calling→answered→consulting→done, 각 단계서 cancelled. 불법 전이 INVALID_TRANSITION.
+- 셀러 스캔: call.status='consulting'일 때만 초안 반환. 그 외 CONSULT_NOT_STARTED.
+- 모든 화면에 샘플 데이터 고지 배너.
+
+## Laravel 11 이식 포인트
+
+- 경로·JSON·에러 형식 동일 유지 → 컨트롤러/모델 이식 시 계약 그대로.
+- node:sqlite → Eloquent migration으로 스키마 동일 이전.
+- SSE hub → Laravel SSE route 또는 Reverb 대체 가능(계약은 event 이름만 유지).
