@@ -10,27 +10,27 @@ services:
       PORT: ${PORT:-3101}
       NODE_ENV: ${NODE_ENV:-production}
       DB_PATH: ${DB_PATH:-/app/apps/api/data/expo-ops.db}
-      DATABASE_URL: ${DATABASE_URL:-postgresql://expo_ops:uA0MZO5nvpguYx3U3asYSaW8W1XcCjPw@postgres:5432/expo_ops}
+      DATABASE_URL: ${DATABASE_URL}
       DB_HOST: ${DB_HOST:-postgres}
       DB_PORT: ${DB_PORT:-5432}
-      DB_USER: ${DB_USER:-expo_ops}
-      DB_PASSWORD: ${DB_PASSWORD:-uA0MZO5nvpguYx3U3asYSaW8W1XcCjPw}
-      DB_NAME: ${DB_NAME:-expo_ops}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
       S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
       S3_PUBLIC_URL: ${S3_PUBLIC_URL:-http://s3.devfor.link}
-      S3_BUCKET: ${S3_BUCKET:-expo-ops}
-      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-expo_ops}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-XLCeBPobykyqvOMfjjYlTt6OV4wWw6M2}
+      S3_BUCKET: ${S3_BUCKET}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-expo_ops}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-XLCeBPobykyqvOMfjjYlTt6OV4wWw6M2}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
       AWS_REGION: ${AWS_REGION:-us-east-1}
       AWS_ENDPOINT_URL_S3: ${AWS_ENDPOINT_URL_S3:-http://minio:9000}
       AWS_ENDPOINT: ${AWS_ENDPOINT:-http://minio:9000}
-      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-expo-ops}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET}
       AWS_S3_FORCE_PATH_STYLE: ${AWS_S3_FORCE_PATH_STYLE:-true}
-      PLANE_PROJECT: ${PLANE_PROJECT:-282a3676-17c2-4b4a-8cc8-e625cfc94e91}
+      PLANE_PROJECT: ${PLANE_PROJECT}
     volumes:
       - expo_ops_data:/app/apps/api/data
     healthcheck:
@@ -71,7 +71,7 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.allownonrunning=true"
       - "traefik.docker.network=traefik_default"
-      - "traefik.http.routers.expo-ops.rule=Host(`expo-ops.devfor.link`)"
+      - "traefik.http.routers.expo-ops.rule=Host(`${EXPO_OPS_DOMAIN:-expo-ops.devfor.link}`)"
       - "traefik.http.routers.expo-ops.entrypoints=web,websecure"
       - "traefik.http.routers.expo-ops.tls=true"
       - "traefik.http.routers.expo-ops.tls.certresolver=letsencrypt"
