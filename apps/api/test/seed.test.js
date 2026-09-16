@@ -52,4 +52,16 @@ describe('validation (issue 12)', () => {
     expect(res.status).toBe(400);
     expect(res.json.error.code).toBe('MATCH_DUPLICATE');
   });
+
+  it('match create with wrong-role badge → WRONG_ROLE', async () => {
+    const { app, badges } = makeTestApp();
+    const buyer = badges.find((b) => b.role === 'buyer');
+    const seller = badges.find((b) => b.role === 'seller');
+    const res = await post(app, '/api/matches', {
+      buyerBadgeId: buyer.id,
+      interpreterBadgeId: seller.id, // seller를 interpreter 자리에
+    });
+    expect(res.status).toBe(400);
+    expect(res.json.error.code).toBe('WRONG_ROLE');
+  });
 });

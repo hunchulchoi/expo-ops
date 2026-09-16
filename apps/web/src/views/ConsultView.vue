@@ -15,11 +15,11 @@ async function onScan(text) {
     const res = await api.post('/api/scan/seller', { qr: text });
     draft.value = {
       callId: res.draft.callId,
-      sellerName: res.draft.seller.displayName,
-      buyerName: res.draft.buyer?.displayName ?? '',
-      interpreterName: res.draft.interpreter?.displayName ?? '',
+      sellerName: res.draft.saved?.sellerName ?? res.draft.seller.displayName,
+      buyerName: res.draft.saved?.buyerName ?? res.draft.buyer?.displayName ?? '',
+      interpreterName: res.draft.saved?.interpreterName ?? res.draft.interpreter?.displayName ?? '',
       callStatus: res.draft.callStatus,
-      memo: '',
+      memo: res.draft.saved?.memo ?? '',
     };
   } catch (e) {
     error.value = e.message;
@@ -27,15 +27,21 @@ async function onScan(text) {
 }
 
 async function save() {
-  await api.patch(`/api/calls/${draft.value.callId}/draft`, {
-    draft: {
-      sellerName: draft.value.sellerName,
-      buyerName: draft.value.buyerName,
-      interpreterName: draft.value.interpreterName,
-      memo: draft.value.memo,
-    },
-  });
-  saved.value = '저장되었습니다.';
+  error.value = '';
+  saved.value = '';
+  try {
+    await api.patch(`/api/calls/${draft.value.callId}/draft`, {
+      draft: {
+        sellerName: draft.value.sellerName,
+        buyerName: draft.value.buyerName,
+        interpreterName: draft.value.interpreterName,
+        memo: draft.value.memo,
+      },
+    });
+    saved.value = '저장되었습니다.';
+  } catch (e) {
+    error.value = e.message;
+  }
 }
 </script>
 

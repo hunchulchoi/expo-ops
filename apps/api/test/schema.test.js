@@ -23,9 +23,9 @@ describe('schema', () => {
     expect(() =>
       db
         .prepare(
-          "INSERT INTO badges (id,public_id,event_id,role,display_name,active) VALUES ('b1','x'.repeat(24),'e1','vip','n',1)"
+          "INSERT INTO badges (id,public_id,event_id,role,display_name,active) VALUES ('b1',?,'e1','vip','n',1)"
         )
-        .run()
+        .run('x'.repeat(24))
     ).toThrow();
   });
 

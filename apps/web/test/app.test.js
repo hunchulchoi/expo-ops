@@ -1,9 +1,24 @@
 // EXPOOPSMVP-13/15/16: 역할 라우팅, 수동 입력, 샘플 고지
-import { describe, it, expect } from 'vitest';
-import { mount } from '@vue/test-utils';
+// 리뷰 반영: 뷰 동작·에러 표시 테스트 추가
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { mount, flushPromises } from '@vue/test-utils';
 import { routes } from '../src/router.js';
 import SampleBanner from '../src/components/SampleBanner.vue';
 import ScanWidget from '../src/components/ScanWidget.vue';
+import DeskView from '../src/views/DeskView.vue';
+import ConsultView from '../src/views/ConsultView.vue';
+
+vi.mock('../src/api.js', () => ({
+  api: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+  },
+  ApiFail: class ApiFail extends Error {
+    constructor(status, code, message) { super(message); this.status = status; this.code = code; }
+  },
+}));
+import { api, ApiFail } from '../src/api.js';
 
 describe('routes', () => {
   it('provides all role routes', () => {
@@ -29,5 +44,72 @@ describe('ScanWidget manual input', () => {
     await w.find('button').trigger('click');
     expect(w.emitted('scan')[0]).toEqual(['test_public_id_12345678901']);
     expect(input.element.value).toBe('');
+  });
+
+  it('dedupes identical scan within cooldown', async () => {
+    const w = mount(ScanWidget);
+    const input = w.find('input');
+    await input.setValue('same_id_1234567890123456');
+    await w.find('button').trigger('click');
+    await input.setValue('same_id_1234567890123456');
+    await w.find('button').trigger('click');
+    expect(w.emitted('scan').length).toBe(1);
+  });
+});
+
+describe('DeskView', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('buyer mode scans via buyer-arrive and shows match info', async () => {
+    api.post.mockResolvedValue({
+      arrivedAt: '2026-10-29T09:30:00+09:00',
+      match: { interpreter: { displayName: '김통역' }, seller: { displayName: '셀러A' } },
+      call: { status: 'calling' },
+    });
+    const w = mount(DeskView, { global: { stubs: { ScanWidget: { template: '<div />' } } } });
+    await w.findAll('.mode-tabs button')[2].trigger('click');
+    w.findComponent({ name: 'ScanWidget' });
+    await w.vm.onScan('buyer_public_id_123456789');
+    expect(api.post).toHaveBeenCalledWith('/api/scan/buyer-arrive', { qr: 'buyer_public_id_123456789' });
+    expect(w.text()).toContain('김통역');
+  });
+
+  it('shows API error message (e.g. MATCH_NOT_FOUND)', async () => {
+    api.post.mockRejectedValue(new ApiFail(400, 'MATCH_NOT_FOUND', '사전 매칭 정보가 없습니다.'));
+    const w = mount(DeskView, { global: { stubs: { ScanWidget: { template: '<div />' } } } });
+    await w.vm.onScan('x');
+    await flushPromises();
+    expect(w.text()).toContain('사전 매칭 정보가 없습니다.');
+  });
+});
+
+describe('ConsultView', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('autofills draft and restores saved memo', async () => {
+    api.post.mockResolvedValue({
+      draft: {
+        callId: 'c1',
+        seller: { displayName: '셀러A' },
+        buyer: { displayName: 'Buyer Alpha' },
+        interpreter: { displayName: '김통역' },
+        callStatus: 'consulting',
+        saved: { memo: '이전 메모' },
+      },
+    });
+    const w = mount(ConsultView, { global: { stubs: { ScanWidget: { template: '<div />' } } } });
+    await w.vm.onScan('seller_pid_1234567890123');
+    await flushPromises();
+    expect(w.find('input').element.value).toBe('셀러A');
+    expect(w.find('textarea').element.value).toBe('이전 메모');
+  });
+
+  it('keeps fields empty on CONSULT_NOT_STARTED', async () => {
+    api.post.mockRejectedValue(new ApiFail(400, 'CONSULT_NOT_STARTED', '아직 상담이 시작되지 않았습니다.'));
+    const w = mount(ConsultView, { global: { stubs: { ScanWidget: { template: '<div />' } } } });
+    await w.vm.onScan('seller_pid_1234567890123');
+    await flushPromises();
+    expect(w.find('form').exists()).toBe(false);
+    expect(w.text()).toContain('아직 상담이 시작되지 않았습니다.');
   });
 });

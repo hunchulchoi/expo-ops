@@ -32,7 +32,7 @@ npm test                     # 전체 테스트 (api 47 + web 3)
 |---|---|---|
 | GET | /api/event/current | 현재 active 행사 |
 | POST | /api/seed | 샘플 리셋 |
-| GET | /api/badges[?withQr=1] | 명찰 목록 (+qrPayload) |
+| GET | /api/badges[?withQr=1][&role=] | 명찰 목록 (+qrPayload, 역할 필터) |
 | POST | /api/badges | 명찰 생성 {role,displayName,orgName} |
 | GET | /api/badges/:publicId | 명찰 조회 + eventValid |
 | GET | /api/matches?buyerBadgeId=\|sellerBadgeId= | 매칭 조회 |
@@ -52,9 +52,11 @@ npm test                     # 전체 테스트 (api 47 + web 3)
 
 - QR payload: `{"t":"badge","id":"<publicId 24자>","e":"<eventId>"}` — 개인정보 없음. 텍스트 publicId 직접 입력도 허용.
 - 출퇴근: 동일 타입 30초 내 반복 → DUPLICATE_SCAN. check_in 후 check_out만 허용 (INVALID_SEQUENCE). check_in 시각 > check_in_deadline_at → isLate.
-- 바이어 도착: 도착 기록 선저장 → 매칭 없으면 MATCH_NOT_FOUND(도착은 기록됨) → 매칭 있으면 Call(status=calling) 자동 생성.
-- 호출 전이: waiting→calling→answered→consulting→done, 각 단계서 cancelled. 불법 전이 INVALID_TRANSITION.
-- 셀러 스캔: call.status='consulting'일 때만 초안 반환. 그 외 CONSULT_NOT_STARTED.
+- 바이어 도착: 매칭 먼저 검증(없으면 MATCH_NOT_FOUND, 도착 기록 안 남김) → 도착 기록+Call(status=calling)을 트랜잭션으로 생성.
+- 호출 전이: waiting→calling→answered→consulting→done, 각 단계서 cancelled. 불법 전이 INVALID_TRANSITION. 취소는 통역사 화면/운영 본부에서 가능.
+- 셀러 스캔: 해당 셀러 매칭의 최신 consulting 호출만 반환. 그 외 CONSULT_NOT_STARTED. 초안 수정 저장은 consulting 상태에서만 허용.
+- 출결 요약: 통역사 기준 출근/퇴근/지각/미출근 분리 집계, records는 통역사 기록만, 바이어 도착은 buyerArrivals로 별도 집계.
+- SSE: 재연결 시 클라이언트가 전체 상태 재조회(onopen → resync). 죽은 소켓 write는 제거.
 - 모든 화면에 샘플 데이터 고지 배너.
 
 ## Laravel 11 이식 포인트

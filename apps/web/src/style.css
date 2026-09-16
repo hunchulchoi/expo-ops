@@ -69,6 +69,7 @@ button[type='submit'], .scan-manual button { background: #2563eb; color: #fff; b
 .call-names { display: flex; gap: 32px; }
 .call-names small { display: block; color: #94a3b8; font-size: 14px; }
 .call-names b { font-size: 26px; }
+.call-slot { margin-top: 14px; color: #fbbf24; font-size: 18px; font-weight: 700; }
 
 .field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; font-size: 14px; }
 .field select, .draft-form input, .draft-form textarea { padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }

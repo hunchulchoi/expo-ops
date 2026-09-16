@@ -101,8 +101,15 @@ export function createApp(db) {
     return b ? badgeJson(b) : null;
   };
 
-  const callWithNames = (r) =>
-    callJson(r, { buyer: badgeName(r.buyer_badge_id), interpreter: badgeName(r.interpreter_badge_id) });
+  const callWithNames = (r) => {
+    const match = db.prepare('SELECT * FROM matches WHERE id=?').get(r.match_id);
+    return callJson(r, {
+      buyer: badgeName(r.buyer_badge_id),
+      interpreter: badgeName(r.interpreter_badge_id),
+      seller: match ? badgeName(match.seller_badge_id) : null,
+      slotLabel: match?.slot_label ?? null,
+    });
+  };
 
   function transitionCall(call, to) {
     if (!(CALL_TRANSITIONS[call.status] ?? []).includes(to)) throw err.invalidTransition();
@@ -127,7 +134,9 @@ export function createApp(db) {
   // --- badges ---
   app.get('/api/badges', (req, res) => {
     const withQr = req.query.withQr === '1';
-    const rows = db.prepare('SELECT * FROM badges ORDER BY role, display_name').all();
+    const rows = req.query.role
+      ? db.prepare('SELECT * FROM badges WHERE role=? ORDER BY role, display_name').all(req.query.role)
+      : db.prepare('SELECT * FROM badges ORDER BY role, display_name').all();
     res.json(rows.map((r) => ({ ...badgeJson(r), ...(withQr ? { qrPayload: buildQrPayload({ publicId: r.public_id, eventId: r.event_id }) } : {}) })));
   });
 
@@ -136,6 +145,7 @@ export function createApp(db) {
     if (!ROLE_LABEL[role]) return next(err.wrongRole('유효한 역할'));
     if (!displayName) return next(new ApiError(400, 'INVALID_INPUT', '이름이 필요합니다.'));
     const event = currentEvent();
+    if (!event) return next(err.notFound());
     const id = randomUUID();
     const publicId = generatePublicId();
     db.prepare('INSERT INTO badges (id,public_id,event_id,role,display_name,org_name,active) VALUES (?,?,?,?,?,?,1)')
@@ -164,6 +174,15 @@ export function createApp(db) {
 
   app.post('/api/matches', (req, res, next) => {
     const { buyerBadgeId, interpreterBadgeId, sellerBadgeId, slotLabel } = req.body ?? {};
+    const event = currentEvent();
+    if (!event) return next(err.notFound());
+    for (const [badgeId, role] of [[buyerBadgeId, 'buyer'], [interpreterBadgeId, 'interpreter'], [sellerBadgeId, 'seller']]) {
+      if (!badgeId) continue;
+      const b = db.prepare('SELECT * FROM badges WHERE id=?').get(badgeId);
+      if (!b) return next(err.badgeNotFound());
+      if (b.event_id !== event.id) return next(err.wrongEvent());
+      if (b.role !== role) return next(err.wrongRole(ROLE_LABEL[role]));
+    }
     if (db.prepare('SELECT 1 FROM matches WHERE buyer_badge_id=?').get(buyerBadgeId)) return next(err.matchDuplicate());
     const id = randomUUID();
     db.prepare('INSERT INTO matches (id,event_id,buyer_badge_id,interpreter_badge_id,seller_badge_id,slot_label) VALUES (?,?,?,?,?,?)')
@@ -186,7 +205,7 @@ export function createApp(db) {
       } else if (mode === 'check_out') {
         throw err.invalidSequence();
       }
-      const isLate = mode === 'check_in' && scannedAt > event.check_in_deadline_at ? 1 : 0;
+      const isLate = mode === 'check_in' && Date.parse(scannedAt) > Date.parse(event.check_in_deadline_at) ? 1 : 0;
       const row = recordAttendance({ event, badge, type: mode, scannedAt, isLate });
       res.status(201).json(attendanceJson(row));
     } catch (e) { next(e); }
@@ -204,20 +223,29 @@ export function createApp(db) {
     res.json(attendanceJson(updated));
   });
 
-  app.get('/api/attendance/summary', (req, res) => {
+  app.get('/api/attendance/summary', (req, res, next) => {
     const event = currentEvent();
+    if (!event) return next(err.notFound());
     const interpreters = db.prepare("SELECT * FROM badges WHERE event_id=? AND role='interpreter' AND active=1").all(event.id);
-    let checkedIn = 0, late = 0;
+    let checkedIn = 0, checkedOut = 0, late = 0;
     for (const b of interpreters) {
       const last = lastAttendance(b.id);
       if (last?.type === 'check_in') { checkedIn++; if (last.is_late) late++; }
+      else if (last?.type === 'check_out') checkedOut++;
     }
-    const records = db.prepare('SELECT * FROM attendance_records WHERE event_id=? ORDER BY scanned_at DESC').all(event.id);
+    const records = db.prepare(
+      "SELECT a.* FROM attendance_records a JOIN badges b ON b.id=a.badge_id WHERE a.event_id=? AND b.role='interpreter' ORDER BY a.scanned_at DESC"
+    ).all(event.id);
+    const buyerArrivals = db.prepare(
+      "SELECT COUNT(*) c FROM attendance_records a JOIN badges b ON b.id=a.badge_id WHERE a.event_id=? AND b.role='buyer'"
+    ).get(event.id).c;
     res.json({
       total: interpreters.length,
       checkedIn,
+      checkedOut,
       late,
-      absent: interpreters.length - checkedIn,
+      absent: interpreters.length - checkedIn - checkedOut,
+      buyerArrivals,
       records: records.map((r) => ({ ...attendanceJson(r), badge: badgeName(r.badge_id) })),
     });
   });
@@ -227,14 +255,25 @@ export function createApp(db) {
     try {
       const { badge, event } = resolveBadge(extractPublicId(req.body), { role: 'buyer' });
       if (lastAttendance(badge.id)) throw err.duplicateArrival();
-      const arrival = recordAttendance({ event, badge, type: 'check_in', scannedAt: now() });
       const match = db.prepare('SELECT * FROM matches WHERE buyer_badge_id=? AND event_id=?').get(badge.id, event.id);
       if (!match) throw err.matchNotFound();
-      const id = randomUUID();
-      db.prepare('INSERT INTO calls (id,event_id,match_id,buyer_badge_id,interpreter_badge_id,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)')
-        .run(id, event.id, match.id, badge.id, match.interpreter_badge_id, 'calling', now(), now());
-      const call = db.prepare('SELECT * FROM calls WHERE id=?').get(id);
-      const payload = callWithNames(call);
+      const callId = randomUUID();
+      const arrivalId = randomUUID();
+      const ts = now();
+      db.exec('BEGIN');
+      try {
+        db.prepare('INSERT INTO attendance_records (id,event_id,badge_id,type,scanned_at,is_late) VALUES (?,?,?,?,?,0)')
+          .run(arrivalId, event.id, badge.id, 'check_in', ts);
+        db.prepare('INSERT INTO calls (id,event_id,match_id,buyer_badge_id,interpreter_badge_id,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)')
+          .run(callId, event.id, match.id, badge.id, match.interpreter_badge_id, 'calling', ts, ts);
+        db.exec('COMMIT');
+      } catch (e2) {
+        db.exec('ROLLBACK');
+        throw e2;
+      }
+      const arrival = db.prepare('SELECT * FROM attendance_records WHERE id=?').get(arrivalId);
+      const payload = callWithNames(db.prepare('SELECT * FROM calls WHERE id=?').get(callId));
+      sse.broadcast('attendance.updated', attendanceJson(arrival));
       sse.broadcast('call.updated', payload);
       res.status(201).json({
         arrivedAt: arrival.scanned_at,
@@ -245,8 +284,9 @@ export function createApp(db) {
   });
 
   // --- calls ---
-  app.get('/api/calls', (req, res) => {
+  app.get('/api/calls', (req, res, next) => {
     const event = currentEvent();
+    if (!event) return next(err.notFound());
     const rows = db.prepare('SELECT * FROM calls WHERE event_id=? ORDER BY created_at').all(event.id);
     res.json(rows.map(callWithNames));
   });
@@ -281,6 +321,7 @@ export function createApp(db) {
   app.patch('/api/calls/:id/draft', (req, res, next) => {
     const call = db.prepare('SELECT * FROM calls WHERE id=?').get(req.params.id);
     if (!call) return next(err.callNotFound());
+    if (call.status !== 'consulting') return next(err.consultNotStarted());
     const existing = call.consult_draft ? JSON.parse(call.consult_draft) : {};
     const merged = { ...existing, ...(req.body?.draft ?? {}) };
     db.prepare('UPDATE calls SET consult_draft=?, updated_at=? WHERE id=?').run(JSON.stringify(merged), now(), call.id);
@@ -293,8 +334,10 @@ export function createApp(db) {
       const { badge, event } = resolveBadge(extractPublicId(req.body), { role: 'seller' });
       const match = db.prepare('SELECT * FROM matches WHERE seller_badge_id=? AND event_id=? ORDER BY id DESC').get(badge.id, event.id);
       if (!match) throw err.matchNotFound();
-      const call = db.prepare('SELECT * FROM calls WHERE match_id=? ORDER BY created_at DESC LIMIT 1').get(match.id);
-      if (!call || call.status !== 'consulting') throw err.consultNotStarted();
+      const call = db.prepare(
+        "SELECT * FROM calls WHERE match_id=? AND status='consulting' ORDER BY created_at DESC LIMIT 1"
+      ).get(match.id);
+      if (!call) throw err.consultNotStarted();
       res.json({
         draft: {
           callId: call.id,
@@ -304,6 +347,7 @@ export function createApp(db) {
           buyer: badgeName(match.buyer_badge_id),
           interpreter: badgeName(match.interpreter_badge_id),
           callStatus: call.status,
+          saved: call.consult_draft ? JSON.parse(call.consult_draft) : null,
         },
       });
     } catch (e) { next(e); }

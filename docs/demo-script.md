@@ -32,7 +32,7 @@ npm run dev -w apps/web &                  # :5173
 |---|------|-----------|
 | 1 | /desk에서 같은 통역사 30초 내 재스캔 | "방금 스캔한 명찰입니다" (DUPLICATE_SCAN) |
 | 2 | /desk에서 Buyer Gamma 스캔 | "사전 매칭 정보가 없습니다" (MATCH_NOT_FOUND) |
-| 3 | 호출 후 취소(transition→cancelled) → 통역사 응답 시도 | "허용되지 않는 호출 상태 변경입니다" |
+| 3 | /ops 호출 관리 표(또는 /interpreter)에서 "취소" → 통역사 응답 시도 | 모니터 "취소됨" 표시 + 응답 거부 안내 |
 | 4 | SSE 연결 끊고 재접속 | EventSource 자동 재구독, 이후 변경 정상 수신 |
 
 추가 예외: 없는 명찰 BADGE_NOT_FOUND, 타행사 QR WRONG_EVENT, 퇴근 먼저 INVALID_SEQUENCE,

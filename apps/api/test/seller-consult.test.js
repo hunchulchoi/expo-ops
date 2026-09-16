@@ -53,6 +53,25 @@ describe('seller scan', () => {
     expect(res.json.error.code).toBe('WRONG_ROLE');
   });
 
+  it('saved draft survives re-scan (memo restored)', async () => {
+    const { app, badges, matches } = makeTestApp();
+    const call = await arriveAndAnswer(app, badges, matches);
+    await post(app, `/api/calls/${call.id}/transition`, { to: 'consulting' });
+    await patch(app, `/api/calls/${call.id}/draft`, { draft: { memo: '기존 메모' } });
+    const seller = sellerOf(badges, matches);
+    const res = await post(app, '/api/scan/seller', { publicId: seller.public_id });
+    expect(res.status).toBe(200);
+    expect(res.json.draft.saved.memo).toBe('기존 메모');
+  });
+
+  it('draft PATCH rejected when call not consulting', async () => {
+    const { app, badges, matches } = makeTestApp();
+    const call = await arriveAndAnswer(app, badges, matches);
+    const res = await patch(app, `/api/calls/${call.id}/draft`, { draft: { memo: 'x' } });
+    expect(res.status).toBe(400);
+    expect(res.json.error.code).toBe('CONSULT_NOT_STARTED');
+  });
+
   it('draft edits persist via PATCH', async () => {
     const { app, badges, matches } = makeTestApp();
     const call = await arriveAndAnswer(app, badges, matches);

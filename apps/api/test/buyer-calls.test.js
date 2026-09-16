@@ -29,13 +29,16 @@ describe('buyer arrive', () => {
     expect(res.json.error.code).toBe('DUPLICATE_ARRIVAL');
   });
 
-  it('buyer without match → MATCH_NOT_FOUND', async () => {
-    const { app, badges, matches } = makeTestApp();
+  it('buyer without match → MATCH_NOT_FOUND, no orphan arrival', async () => {
+    const { app, db, badges, matches } = makeTestApp();
     const buyer = buyerNoMatch(badges, matches);
     expect(buyer).toBeTruthy();
     const res = await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
     expect(res.status).toBe(400);
     expect(res.json.error.code).toBe('MATCH_NOT_FOUND');
+    // 도착 기록이 남지 않아 매칭 수정 후 재스캔 가능해야 한다
+    const cnt = db.prepare('SELECT COUNT(*) c FROM attendance_records WHERE badge_id=?').get(buyer.id).c;
+    expect(cnt).toBe(0);
   });
 
   it('non-buyer badge → WRONG_ROLE', async () => {

@@ -17,7 +17,7 @@ async function load() {
   calls.value = await api.get('/api/calls');
 }
 onMounted(load);
-useSse({ 'call.updated': load });
+useSse({ 'call.updated': load }, load);
 </script>
 
 <template>
@@ -30,7 +30,9 @@ useSse({ 'call.updated': load });
         <div class="call-names">
           <div><small>바이어</small><b>{{ c.buyer?.displayName }}</b></div>
           <div><small>통역사</small><b>{{ c.interpreter?.displayName }}</b></div>
+          <div v-if="c.seller"><small>셀러</small><b>{{ c.seller.displayName }}</b></div>
         </div>
+        <div v-if="c.slotLabel" class="call-slot">{{ c.slotLabel }}</div>
       </div>
     </div>
   </main>

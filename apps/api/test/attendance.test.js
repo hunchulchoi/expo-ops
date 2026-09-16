@@ -58,6 +58,20 @@ describe('attendance scan', () => {
 });
 
 describe('late + correction', () => {
+  it('mixed timezone formats still judge late correctly (Z vs +09:00)', async () => {
+    const { app, badges, event } = makeTestApp();
+    // deadline = 2026-10-29T10:00:00+09:00 → 01:00Z. 01:30Z는 지각.
+    const pid = interpreterOf(badges).public_id;
+    const res = await post(app, '/api/scan/attendance', {
+      publicId: pid,
+      mode: 'check_in',
+      scannedAt: '2026-10-29T01:30:00.000Z',
+    });
+    expect(res.status).toBe(201);
+    expect(res.json.isLate).toBe(true);
+    expect(event.check_in_deadline_at).toBe('2026-10-29T10:00:00+09:00');
+  });
+
   it('check_in after deadline → isLate true', async () => {
     const { app, db, badges, event } = makeTestApp();
     db.prepare('UPDATE events SET check_in_deadline_at=? WHERE id=?').run('2000-01-01T00:00:00+09:00', event.id);

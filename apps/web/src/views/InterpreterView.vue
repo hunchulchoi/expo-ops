@@ -21,7 +21,7 @@ onMounted(async () => {
   interpreters.value = badges.filter((b) => b.role === 'interpreter');
   await load();
 });
-useSse({ 'call.updated': load });
+useSse({ 'call.updated': load }, load);
 
 async function answer(call) {
   error.value = '';
@@ -36,8 +36,24 @@ async function answer(call) {
 }
 
 async function startConsult(call) {
-  await api.post(`/api/calls/${call.id}/transition`, { to: 'consulting' });
-  await load();
+  error.value = '';
+  try {
+    await api.post(`/api/calls/${call.id}/transition`, { to: 'consulting' });
+    await load();
+  } catch (e) {
+    error.value = e.message;
+  }
+}
+
+async function cancel(call) {
+  error.value = '';
+  try {
+    await api.post(`/api/calls/${call.id}/transition`, { to: 'cancelled' });
+    info.value = '호출이 취소되었습니다.';
+    await load();
+  } catch (e) {
+    error.value = e.message;
+  }
 }
 </script>
 
@@ -60,6 +76,7 @@ async function startConsult(call) {
       <div class="row-actions">
         <button v-if="c.status === 'calling' || c.status === 'waiting'" @click="answer(c)">응답하기</button>
         <button v-if="c.status === 'answered'" @click="startConsult(c)">상담 시작</button>
+        <button v-if="['waiting','calling','answered'].includes(c.status)" @click="cancel(c)">호출 취소</button>
       </div>
     </div>
   </main>

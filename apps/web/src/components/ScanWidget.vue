@@ -7,12 +7,20 @@ const manualId = ref('');
 const cameraOn = ref(false);
 const cameraError = ref('');
 let scanner = null;
+let lastScan = { text: null, at: 0 };
 const readerId = `qr-reader-${Math.random().toString(36).slice(2)}`;
+
+function emitScan(text) {
+  const now = Date.now();
+  if (text === lastScan.text && now - lastScan.at < 3000) return;
+  lastScan = { text, at: now };
+  emit('scan', text);
+}
 
 function submitManual() {
   const v = manualId.value.trim();
   if (!v) return;
-  emit('scan', v);
+  emitScan(v);
   manualId.value = '';
 }
 
@@ -24,7 +32,7 @@ async function toggleCamera() {
     await scanner.start(
       { facingMode: 'environment' },
       { fps: 5, qrbox: 220 },
-      (text) => emit('scan', text),
+      (text) => emitScan(text),
       () => {}
     );
     cameraOn.value = true;

@@ -4,15 +4,27 @@ import { api } from '../api.js';
 import { useSse } from '../useSse.js';
 
 const summary = ref(null);
+const calls = ref([]);
 const editing = ref(null);
 const editForm = ref({});
 const message = ref('');
 
 async function load() {
   summary.value = await api.get('/api/attendance/summary');
+  calls.value = await api.get('/api/calls');
 }
 onMounted(load);
-useSse({ 'attendance.updated': load, 'call.updated': load });
+useSse({ 'attendance.updated': load, 'call.updated': load }, load);
+
+async function cancelCall(c) {
+  try {
+    await api.post(`/api/calls/${c.id}/transition`, { to: 'cancelled' });
+    message.value = '호출이 취소되었습니다.';
+    await load();
+  } catch (e) {
+    message.value = e.message;
+  }
+}
 
 function openEdit(rec) {
   editing.value = rec;
@@ -37,6 +49,7 @@ async function saveEdit() {
     <div v-if="summary" class="stat-row">
       <div class="stat"><b>{{ summary.checkedIn }}</b><span>출근</span></div>
       <div class="stat"><b>{{ summary.late }}</b><span>지각</span></div>
+      <div class="stat"><b>{{ summary.checkedOut }}</b><span>퇴근</span></div>
       <div class="stat"><b>{{ summary.absent }}</b><span>미출근</span></div>
       <div class="stat"><b>{{ summary.total }}</b><span>통역사 전체</span></div>
     </div>
@@ -56,6 +69,25 @@ async function saveEdit() {
         </tr>
       </tbody>
     </table>
+
+    <h2>호출 관리</h2>
+    <table v-if="calls.length" class="data-table">
+      <thead>
+        <tr><th>바이어</th><th>통역사</th><th>슬롯</th><th>상태</th><th></th></tr>
+      </thead>
+      <tbody>
+        <tr v-for="c in calls" :key="c.id">
+          <td>{{ c.buyer?.displayName }}</td>
+          <td>{{ c.interpreter?.displayName }}</td>
+          <td>{{ c.slotLabel ?? '-' }}</td>
+          <td>{{ c.status }}</td>
+          <td>
+            <button v-if="['waiting','calling','answered'].includes(c.status)" @click="cancelCall(c)">취소</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p v-else class="muted">호출이 없습니다.</p>
 
     <div v-if="editing" class="modal" @click.self="editing = null">
       <div class="modal-box">
