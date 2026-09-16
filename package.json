@@ -1,0 +1,13 @@
+{
+  "name": "expo-ops-mvp",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "seed": "npm run seed -w apps/api"
+  }
+}

@@ -1,0 +1,317 @@
+import express from 'express';
+import { randomUUID } from 'node:crypto';
+import { err, errorHandler, ApiError } from './errors.js';
+import { generatePublicId, buildQrPayload, parseQrPayload } from './public-id.js';
+import { createSseHub } from './sse.js';
+import { seedSampleData } from './seed.js';
+
+const DUP_SCAN_WINDOW_SEC = 30;
+const ROLE_LABEL = { interpreter: '통역사', buyer: '바이어', seller: '셀러', staff: '운영' };
+
+const CALL_TRANSITIONS = {
+  waiting: ['calling', 'cancelled'],
+  calling: ['answered', 'cancelled'],
+  answered: ['consulting', 'cancelled'],
+  consulting: ['done', 'cancelled'],
+  done: [],
+  cancelled: [],
+};
+
+const badgeJson = (r) => ({
+  id: r.id,
+  publicId: r.public_id,
+  eventId: r.event_id,
+  role: r.role,
+  displayName: r.display_name,
+  orgName: r.org_name,
+  active: !!r.active,
+});
+
+const attendanceJson = (r) => ({
+  id: r.id,
+  eventId: r.event_id,
+  badgeId: r.badge_id,
+  type: r.type,
+  scannedAt: r.scanned_at,
+  isLate: !!r.is_late,
+  correctedBy: r.corrected_by,
+  correctedAt: r.corrected_at,
+  note: r.note,
+});
+
+const callJson = (r, names = {}) => ({
+  id: r.id,
+  eventId: r.event_id,
+  matchId: r.match_id,
+  status: r.status,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+  answeredAt: r.answered_at,
+  draft: r.consult_draft ? JSON.parse(r.consult_draft) : null,
+  ...names,
+});
+
+export function createApp(db) {
+  const app = express();
+  app.use(express.json());
+  const sse = createSseHub();
+
+  const now = () => new Date().toISOString();
+  const currentEvent = () => db.prepare("SELECT * FROM events WHERE status='active' ORDER BY starts_at DESC LIMIT 1").get();
+  const badgeByPublicId = (pid) => db.prepare('SELECT * FROM badges WHERE public_id=?').get(pid);
+
+  function extractPublicId(body) {
+    const raw = body?.qr ?? body?.publicId;
+    const parsed = parseQrPayload(raw);
+    if (!parsed) throw new ApiError(400, 'INVALID_QR', 'QR 내용을 해석할 수 없습니다.');
+    return parsed;
+  }
+
+  function resolveBadge(parsed, { role } = {}) {
+    const badge = badgeByPublicId(parsed.publicId);
+    if (!badge) throw err.badgeNotFound();
+    if (!badge.active) throw err.badgeInactive();
+    const event = currentEvent();
+    if (!event) throw err.notFound();
+    if (badge.event_id !== event.id || (parsed.eventId && parsed.eventId !== event.id)) {
+      throw err.wrongEvent();
+    }
+    if (role && badge.role !== role) throw err.wrongRole(ROLE_LABEL[role]);
+    return { badge, event };
+  }
+
+  function lastAttendance(badgeId) {
+    return db
+      .prepare('SELECT * FROM attendance_records WHERE badge_id=? ORDER BY scanned_at DESC LIMIT 1')
+      .get(badgeId);
+  }
+
+  function recordAttendance({ event, badge, type, scannedAt, isLate = 0 }) {
+    const id = randomUUID();
+    db.prepare(
+      'INSERT INTO attendance_records (id,event_id,badge_id,type,scanned_at,is_late) VALUES (?,?,?,?,?,?)'
+    ).run(id, event.id, badge.id, type, scannedAt, isLate);
+    const row = db.prepare('SELECT * FROM attendance_records WHERE id=?').get(id);
+    sse.broadcast('attendance.updated', attendanceJson(row));
+    return row;
+  }
+
+  const badgeName = (id) => {
+    const b = db.prepare('SELECT * FROM badges WHERE id=?').get(id);
+    return b ? badgeJson(b) : null;
+  };
+
+  const callWithNames = (r) =>
+    callJson(r, { buyer: badgeName(r.buyer_badge_id), interpreter: badgeName(r.interpreter_badge_id) });
+
+  function transitionCall(call, to) {
+    if (!(CALL_TRANSITIONS[call.status] ?? []).includes(to)) throw err.invalidTransition();
+    db.prepare('UPDATE calls SET status=?, updated_at=? WHERE id=?').run(to, now(), call.id);
+    const row = db.prepare('SELECT * FROM calls WHERE id=?').get(call.id);
+    sse.broadcast('call.updated', callWithNames(row));
+    return row;
+  }
+
+  // --- event / seed ---
+  app.get('/api/event/current', (req, res, next) => {
+    const e = currentEvent();
+    if (!e) return next(err.notFound());
+    res.json({ id: e.id, name: e.name, startsAt: e.starts_at, endsAt: e.ends_at, checkInDeadlineAt: e.check_in_deadline_at, status: e.status });
+  });
+
+  app.post('/api/seed', (req, res) => {
+    const { event, badges, matches } = seedSampleData(db);
+    res.json({ event, badges: badges.map(badgeJson), matches });
+  });
+
+  // --- badges ---
+  app.get('/api/badges', (req, res) => {
+    const withQr = req.query.withQr === '1';
+    const rows = db.prepare('SELECT * FROM badges ORDER BY role, display_name').all();
+    res.json(rows.map((r) => ({ ...badgeJson(r), ...(withQr ? { qrPayload: buildQrPayload({ publicId: r.public_id, eventId: r.event_id }) } : {}) })));
+  });
+
+  app.post('/api/badges', (req, res, next) => {
+    const { role, displayName, orgName } = req.body ?? {};
+    if (!ROLE_LABEL[role]) return next(err.wrongRole('유효한 역할'));
+    if (!displayName) return next(new ApiError(400, 'INVALID_INPUT', '이름이 필요합니다.'));
+    const event = currentEvent();
+    const id = randomUUID();
+    const publicId = generatePublicId();
+    db.prepare('INSERT INTO badges (id,public_id,event_id,role,display_name,org_name,active) VALUES (?,?,?,?,?,?,1)')
+      .run(id, publicId, event.id, role, displayName, orgName ?? null);
+    const row = db.prepare('SELECT * FROM badges WHERE id=?').get(id);
+    res.status(201).json({ ...badgeJson(row), qrPayload: buildQrPayload({ publicId, eventId: event.id }) });
+  });
+
+  app.get('/api/badges/:publicId', (req, res, next) => {
+    const badge = badgeByPublicId(req.params.publicId);
+    if (!badge) return next(err.badgeNotFound());
+    if (!badge.active) return next(err.badgeInactive());
+    const event = currentEvent();
+    res.json({ ...badgeJson(badge), eventValid: badge.event_id === event?.id });
+  });
+
+  // --- matches ---
+  app.get('/api/matches', (req, res, next) => {
+    const { buyerBadgeId, sellerBadgeId } = req.query;
+    let row;
+    if (buyerBadgeId) row = db.prepare('SELECT * FROM matches WHERE buyer_badge_id=?').get(buyerBadgeId);
+    else if (sellerBadgeId) row = db.prepare('SELECT * FROM matches WHERE seller_badge_id=? ORDER BY id DESC').get(sellerBadgeId);
+    if (!row) return next(err.matchNotFound());
+    res.json({ id: row.id, slotLabel: row.slot_label, buyer: badgeName(row.buyer_badge_id), interpreter: badgeName(row.interpreter_badge_id), seller: badgeName(row.seller_badge_id) });
+  });
+
+  app.post('/api/matches', (req, res, next) => {
+    const { buyerBadgeId, interpreterBadgeId, sellerBadgeId, slotLabel } = req.body ?? {};
+    if (db.prepare('SELECT 1 FROM matches WHERE buyer_badge_id=?').get(buyerBadgeId)) return next(err.matchDuplicate());
+    const id = randomUUID();
+    db.prepare('INSERT INTO matches (id,event_id,buyer_badge_id,interpreter_badge_id,seller_badge_id,slot_label) VALUES (?,?,?,?,?,?)')
+      .run(id, currentEvent().id, buyerBadgeId, interpreterBadgeId, sellerBadgeId ?? null, slotLabel ?? null);
+    res.status(201).json({ id });
+  });
+
+  // --- attendance ---
+  app.post('/api/scan/attendance', (req, res, next) => {
+    try {
+      const mode = req.body?.mode;
+      if (!['check_in', 'check_out'].includes(mode)) throw err.invalidMode();
+      const { badge, event } = resolveBadge(extractPublicId(req.body), { role: 'interpreter' });
+      const last = lastAttendance(badge.id);
+      const scannedAt = req.body?.scannedAt ?? now();
+      if (last) {
+        const gapSec = (new Date(scannedAt) - new Date(last.scanned_at)) / 1000;
+        if (last.type === mode && gapSec >= 0 && gapSec < DUP_SCAN_WINDOW_SEC) throw err.duplicateScan();
+        if (last.type === mode) throw err.invalidSequence();
+      } else if (mode === 'check_out') {
+        throw err.invalidSequence();
+      }
+      const isLate = mode === 'check_in' && scannedAt > event.check_in_deadline_at ? 1 : 0;
+      const row = recordAttendance({ event, badge, type: mode, scannedAt, isLate });
+      res.status(201).json(attendanceJson(row));
+    } catch (e) { next(e); }
+  });
+
+  app.patch('/api/attendance/:id', (req, res, next) => {
+    const row = db.prepare('SELECT * FROM attendance_records WHERE id=?').get(req.params.id);
+    if (!row) return next(err.notFound());
+    const { scannedAt, type, isLate, note } = req.body ?? {};
+    db.prepare(
+      'UPDATE attendance_records SET scanned_at=COALESCE(?,scanned_at), type=COALESCE(?,type), is_late=COALESCE(?,is_late), note=COALESCE(?,note), corrected_by=?, corrected_at=? WHERE id=?'
+    ).run(scannedAt ?? null, type ?? null, isLate === undefined ? null : (isLate ? 1 : 0), note ?? null, 'operator', now(), row.id);
+    const updated = db.prepare('SELECT * FROM attendance_records WHERE id=?').get(row.id);
+    sse.broadcast('attendance.updated', attendanceJson(updated));
+    res.json(attendanceJson(updated));
+  });
+
+  app.get('/api/attendance/summary', (req, res) => {
+    const event = currentEvent();
+    const interpreters = db.prepare("SELECT * FROM badges WHERE event_id=? AND role='interpreter' AND active=1").all(event.id);
+    let checkedIn = 0, late = 0;
+    for (const b of interpreters) {
+      const last = lastAttendance(b.id);
+      if (last?.type === 'check_in') { checkedIn++; if (last.is_late) late++; }
+    }
+    const records = db.prepare('SELECT * FROM attendance_records WHERE event_id=? ORDER BY scanned_at DESC').all(event.id);
+    res.json({
+      total: interpreters.length,
+      checkedIn,
+      late,
+      absent: interpreters.length - checkedIn,
+      records: records.map((r) => ({ ...attendanceJson(r), badge: badgeName(r.badge_id) })),
+    });
+  });
+
+  // --- buyer arrive ---
+  app.post('/api/scan/buyer-arrive', (req, res, next) => {
+    try {
+      const { badge, event } = resolveBadge(extractPublicId(req.body), { role: 'buyer' });
+      if (lastAttendance(badge.id)) throw err.duplicateArrival();
+      const arrival = recordAttendance({ event, badge, type: 'check_in', scannedAt: now() });
+      const match = db.prepare('SELECT * FROM matches WHERE buyer_badge_id=? AND event_id=?').get(badge.id, event.id);
+      if (!match) throw err.matchNotFound();
+      const id = randomUUID();
+      db.prepare('INSERT INTO calls (id,event_id,match_id,buyer_badge_id,interpreter_badge_id,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)')
+        .run(id, event.id, match.id, badge.id, match.interpreter_badge_id, 'calling', now(), now());
+      const call = db.prepare('SELECT * FROM calls WHERE id=?').get(id);
+      const payload = callWithNames(call);
+      sse.broadcast('call.updated', payload);
+      res.status(201).json({
+        arrivedAt: arrival.scanned_at,
+        match: { id: match.id, slotLabel: match.slot_label, interpreter: badgeName(match.interpreter_badge_id), seller: badgeName(match.seller_badge_id) },
+        call: payload,
+      });
+    } catch (e) { next(e); }
+  });
+
+  // --- calls ---
+  app.get('/api/calls', (req, res) => {
+    const event = currentEvent();
+    const rows = db.prepare('SELECT * FROM calls WHERE event_id=? ORDER BY created_at').all(event.id);
+    res.json(rows.map(callWithNames));
+  });
+
+  app.get('/api/calls/:id', (req, res, next) => {
+    const row = db.prepare('SELECT * FROM calls WHERE id=?').get(req.params.id);
+    if (!row) return next(err.callNotFound());
+    res.json(callWithNames(row));
+  });
+
+  app.post('/api/calls/:id/answer', (req, res, next) => {
+    try {
+      const call = db.prepare('SELECT * FROM calls WHERE id=?').get(req.params.id);
+      if (!call) throw err.callNotFound();
+      if (call.status === 'answered' || call.status === 'consulting' || call.status === 'done') throw err.alreadyAnswered();
+      if (call.status === 'cancelled') throw err.invalidTransition();
+      db.prepare('UPDATE calls SET status=?, answered_at=?, updated_at=? WHERE id=?').run('answered', now(), now(), call.id);
+      const row = db.prepare('SELECT * FROM calls WHERE id=?').get(call.id);
+      res.json(callWithNames(row));
+      sse.broadcast('call.updated', callWithNames(row));
+    } catch (e) { next(e); }
+  });
+
+  app.post('/api/calls/:id/transition', (req, res, next) => {
+    try {
+      const call = db.prepare('SELECT * FROM calls WHERE id=?').get(req.params.id);
+      if (!call) throw err.callNotFound();
+      res.json(callWithNames(transitionCall(call, req.body?.to)));
+    } catch (e) { next(e); }
+  });
+
+  app.patch('/api/calls/:id/draft', (req, res, next) => {
+    const call = db.prepare('SELECT * FROM calls WHERE id=?').get(req.params.id);
+    if (!call) return next(err.callNotFound());
+    const existing = call.consult_draft ? JSON.parse(call.consult_draft) : {};
+    const merged = { ...existing, ...(req.body?.draft ?? {}) };
+    db.prepare('UPDATE calls SET consult_draft=?, updated_at=? WHERE id=?').run(JSON.stringify(merged), now(), call.id);
+    res.json(callWithNames(db.prepare('SELECT * FROM calls WHERE id=?').get(call.id)));
+  });
+
+  // --- seller scan ---
+  app.post('/api/scan/seller', (req, res, next) => {
+    try {
+      const { badge, event } = resolveBadge(extractPublicId(req.body), { role: 'seller' });
+      const match = db.prepare('SELECT * FROM matches WHERE seller_badge_id=? AND event_id=? ORDER BY id DESC').get(badge.id, event.id);
+      if (!match) throw err.matchNotFound();
+      const call = db.prepare('SELECT * FROM calls WHERE match_id=? ORDER BY created_at DESC LIMIT 1').get(match.id);
+      if (!call || call.status !== 'consulting') throw err.consultNotStarted();
+      res.json({
+        draft: {
+          callId: call.id,
+          matchId: match.id,
+          slotLabel: match.slot_label,
+          seller: badgeJson(badge),
+          buyer: badgeName(match.buyer_badge_id),
+          interpreter: badgeName(match.interpreter_badge_id),
+          callStatus: call.status,
+        },
+      });
+    } catch (e) { next(e); }
+  });
+
+  // --- SSE ---
+  app.get('/api/sse', sse.subscribe);
+
+  app.use(errorHandler);
+  return app;
+}

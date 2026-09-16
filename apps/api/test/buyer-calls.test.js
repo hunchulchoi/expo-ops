@@ -1,0 +1,110 @@
+// EXPOOPSMVP-24/25/26/27: 바이어 도착, 매칭 조회, 예외, 호출 생성
+// EXPOOPSMVP-28/29/32: 호출 상태머신, 응답, 예외
+import { describe, it, expect } from 'vitest';
+import { makeTestApp, get, post } from './helpers.js';
+
+const buyerWithMatch = (badges, matches) =>
+  badges.find((b) => b.id === matches[0].buyer_badge_id);
+const buyerNoMatch = (badges, matches) =>
+  badges.find((b) => b.role === 'buyer' && !matches.some((m) => m.buyer_badge_id === b.id));
+
+describe('buyer arrive', () => {
+  it('valid buyer scan → arrival + match + call created', async () => {
+    const { app, badges, matches } = makeTestApp();
+    const buyer = buyerWithMatch(badges, matches);
+    const res = await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
+    expect(res.status).toBe(201);
+    expect(res.json.arrivedAt).toBeTruthy();
+    expect(res.json.match.interpreter.displayName).toBeTruthy();
+    expect(res.json.match.seller.displayName).toBeTruthy();
+    expect(res.json.call.status).toBe('calling');
+  });
+
+  it('duplicate arrival → DUPLICATE_ARRIVAL', async () => {
+    const { app, badges, matches } = makeTestApp();
+    const buyer = buyerWithMatch(badges, matches);
+    await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
+    const res = await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
+    expect(res.status).toBe(400);
+    expect(res.json.error.code).toBe('DUPLICATE_ARRIVAL');
+  });
+
+  it('buyer without match → MATCH_NOT_FOUND', async () => {
+    const { app, badges, matches } = makeTestApp();
+    const buyer = buyerNoMatch(badges, matches);
+    expect(buyer).toBeTruthy();
+    const res = await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
+    expect(res.status).toBe(400);
+    expect(res.json.error.code).toBe('MATCH_NOT_FOUND');
+  });
+
+  it('non-buyer badge → WRONG_ROLE', async () => {
+    const { app, badges } = makeTestApp();
+    const pid = badges.find((b) => b.role === 'interpreter').public_id;
+    const res = await post(app, '/api/scan/buyer-arrive', { publicId: pid });
+    expect(res.status).toBe(400);
+    expect(res.json.error.code).toBe('WRONG_ROLE');
+  });
+});
+
+describe('call state machine', () => {
+  async function makeCall(app, badges, matches) {
+    const buyer = buyerWithMatch(badges, matches);
+    const res = await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
+    return res.json.call;
+  }
+
+  it('calling → answered → consulting → done', async () => {
+    const { app, badges, matches } = makeTestApp();
+    const call = await makeCall(app, badges, matches);
+    const r1 = await post(app, `/api/calls/${call.id}/answer`);
+    expect(r1.status).toBe(200);
+    expect(r1.json.status).toBe('answered');
+    expect(r1.json.answeredAt).toBeTruthy();
+    const r2 = await post(app, `/api/calls/${call.id}/transition`, { to: 'consulting' });
+    expect(r2.status).toBe(200);
+    const r3 = await post(app, `/api/calls/${call.id}/transition`, { to: 'done' });
+    expect(r3.status).toBe(200);
+  });
+
+  it('illegal transition rejected with INVALID_TRANSITION', async () => {
+    const { app, badges, matches } = makeTestApp();
+    const call = await makeCall(app, badges, matches);
+    const res = await post(app, `/api/calls/${call.id}/transition`, { to: 'done' });
+    expect(res.status).toBe(400);
+    expect(res.json.error.code).toBe('INVALID_TRANSITION');
+  });
+
+  it('duplicate answer rejected', async () => {
+    const { app, badges, matches } = makeTestApp();
+    const call = await makeCall(app, badges, matches);
+    await post(app, `/api/calls/${call.id}/answer`);
+    const res = await post(app, `/api/calls/${call.id}/answer`);
+    expect(res.status).toBe(400);
+  });
+
+  it('cancel from calling works; terminal call rejects further transitions', async () => {
+    const { app, badges, matches } = makeTestApp();
+    const call = await makeCall(app, badges, matches);
+    const rc = await post(app, `/api/calls/${call.id}/transition`, { to: 'cancelled' });
+    expect(rc.status).toBe(200);
+    const res = await post(app, `/api/calls/${call.id}/transition`, { to: 'answered' });
+    expect(res.status).toBe(400);
+  });
+
+  it('unknown call → CALL_NOT_FOUND', async () => {
+    const { app } = makeTestApp();
+    const res = await post(app, '/api/calls/nope/answer');
+    expect(res.status).toBe(404);
+    expect(res.json.error.code).toBe('CALL_NOT_FOUND');
+  });
+
+  it('GET /api/calls lists calls with names', async () => {
+    const { app, badges, matches } = makeTestApp();
+    await makeCall(app, badges, matches);
+    const res = await get(app, '/api/calls');
+    expect(res.status).toBe(200);
+    expect(res.json[0].buyer.displayName).toBeTruthy();
+    expect(res.json[0].interpreter.displayName).toBeTruthy();
+  });
+});
