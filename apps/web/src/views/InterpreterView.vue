@@ -71,8 +71,7 @@ async function cancel(call) {
     <p v-if="info" class="ok">{{ info }}</p>
     <div v-if="selected && !myCalls.length" class="muted">현재 호출이 없습니다.</div>
     <div v-for="c in myCalls" :key="c.id" class="result-card">
-      <strong>바이어: {{ c.buyer?.displayName }}</strong>
-      <span>상태: {{ c.status }}</span>
+      <div class="rc-title">바이어: {{ c.buyer?.displayName }} <span class="chip accent">{{ c.status }}</span></div>
       <div class="row-actions">
         <button v-if="c.status === 'calling' || c.status === 'waiting'" @click="answer(c)">응답하기</button>
         <button v-if="c.status === 'answered'" @click="startConsult(c)">상담 시작</button>

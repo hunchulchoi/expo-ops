@@ -17,12 +17,15 @@ async function load() {
   calls.value = await api.get('/api/calls');
 }
 onMounted(load);
-useSse({ 'call.updated': load }, load);
+const { connected } = useSse({ 'call.updated': load }, load);
 </script>
 
 <template>
   <main class="monitor">
-    <h1>호출 현황</h1>
+    <div class="monitor-head">
+      <h1>호출 현황</h1>
+      <span class="live-dot" :class="{ on: connected }">{{ connected ? 'LIVE' : '연결 중' }}</span>
+    </div>
     <p v-if="!calls.length" class="monitor-empty">대기 중인 호출이 없습니다.</p>
     <div class="monitor-grid">
       <div v-for="c in calls" :key="c.id" class="call-card" :data-status="c.status">
