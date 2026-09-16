@@ -1,0 +1,73 @@
+<script setup>
+import { ref, onMounted } from 'vue';
+import { api } from '../api.js';
+import { useSse } from '../useSse.js';
+
+const summary = ref(null);
+const editing = ref(null);
+const editForm = ref({});
+const message = ref('');
+
+async function load() {
+  summary.value = await api.get('/api/attendance/summary');
+}
+onMounted(load);
+useSse({ 'attendance.updated': load, 'call.updated': load });
+
+function openEdit(rec) {
+  editing.value = rec;
+  editForm.value = { scannedAt: rec.scannedAt, isLate: rec.isLate, note: rec.note ?? '' };
+}
+
+async function saveEdit() {
+  await api.patch(`/api/attendance/${editing.value.id}`, {
+    scannedAt: editForm.value.scannedAt,
+    isLate: editForm.value.isLate,
+    note: editForm.value.note,
+  });
+  message.value = '기록이 정정되었습니다.';
+  editing.value = null;
+  await load();
+}
+</script>
+
+<template>
+  <main class="page">
+    <h1>운영 본부 — 출결 현황</h1>
+    <div v-if="summary" class="stat-row">
+      <div class="stat"><b>{{ summary.checkedIn }}</b><span>출근</span></div>
+      <div class="stat"><b>{{ summary.late }}</b><span>지각</span></div>
+      <div class="stat"><b>{{ summary.absent }}</b><span>미출근</span></div>
+      <div class="stat"><b>{{ summary.total }}</b><span>통역사 전체</span></div>
+    </div>
+    <p v-if="message" class="ok">{{ message }}</p>
+    <table v-if="summary" class="data-table">
+      <thead>
+        <tr><th>이름</th><th>구분</th><th>스캔 시각</th><th>지각</th><th>정정</th><th></th></tr>
+      </thead>
+      <tbody>
+        <tr v-for="r in summary.records" :key="r.id">
+          <td>{{ r.badge?.displayName }}</td>
+          <td>{{ r.type === 'check_in' ? '출근' : '퇴근' }}</td>
+          <td>{{ r.scannedAt }}</td>
+          <td><span v-if="r.isLate" class="badge-late">지각</span></td>
+          <td>{{ r.correctedAt ? '정정됨' : '' }}</td>
+          <td><button @click="openEdit(r)">정정</button></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div v-if="editing" class="modal" @click.self="editing = null">
+      <div class="modal-box">
+        <h3>기록 정정 — {{ editing.badge?.displayName }}</h3>
+        <label>스캔 시각 <input v-model="editForm.scannedAt" /></label>
+        <label><input type="checkbox" v-model="editForm.isLate" /> 지각</label>
+        <label>메모 <input v-model="editForm.note" /></label>
+        <div class="modal-actions">
+          <button @click="saveEdit">저장</button>
+          <button @click="editing = null">취소</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</template>
