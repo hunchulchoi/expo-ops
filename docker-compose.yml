@@ -1,0 +1,78 @@
+name: expo-ops
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: "no"
+    env_file:
+      - .env
+    environment:
+      PORT: 3101
+      NODE_ENV: production
+      DB_PATH: /app/apps/api/data/expo-ops.db
+    volumes:
+      - expo_ops_data:/app/apps/api/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3101/api/event/current"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    networks:
+      - default
+      - postgres
+      - minio
+      - traefik
+    labels:
+      - "sablier.enable=true"
+      - "sablier.group=expo-ops"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: "no"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    networks:
+      - default
+      - traefik
+    labels:
+      - "sablier.enable=true"
+      - "sablier.group=expo-ops"
+      - "traefik.enable=true"
+      - "traefik.docker.allownonrunning=true"
+      - "traefik.docker.network=traefik_default"
+      - "traefik.http.routers.expo-ops.rule=Host(`expo-ops.devfor.link`)"
+      - "traefik.http.routers.expo-ops.entrypoints=web,websecure"
+      - "traefik.http.routers.expo-ops.tls=true"
+      - "traefik.http.routers.expo-ops.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.expo-ops.middlewares=sablier-expo-ops@file"
+      - "traefik.http.routers.expo-ops.service=expo-ops"
+      - "traefik.http.services.expo-ops.loadbalancer.server.port=80"
+
+volumes:
+  expo_ops_data:
+    name: expo_ops_data
+
+networks:
+  default:
+    name: expo-ops_default
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:-traefik_default}
+  postgres:
+    external: true
+    name: ${POSTGRES_NETWORK:-postgres_default}
+  minio:
+    external: true
+    name: ${MINIO_NETWORK:-minio_default}
