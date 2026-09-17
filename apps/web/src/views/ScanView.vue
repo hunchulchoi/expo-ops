@@ -1,6 +1,6 @@
 <script setup>
 // EXPOOPSMVP-51: 접수 데스크 + 상담 운영자 통합 스캔 화면
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import ScanWidget from '../components/ScanWidget.vue';
 import { api } from '../api.js';
@@ -10,6 +10,9 @@ import { t, tx } from '../i18n.js';
 const MODES = ['check_in', 'check_out', 'buyer', 'seller'];
 const route = useRoute();
 const mode = ref(MODES.includes(route.query.mode) ? route.query.mode : 'check_in');
+watch(() => route.query.mode, (m) => {
+  if (MODES.includes(m)) mode.value = m;
+});
 const result = ref(null);
 const draft = ref(null);
 const error = ref(null);

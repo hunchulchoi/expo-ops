@@ -46,7 +46,9 @@ const timeline = computed(() => {
     if (c.answeredAt) push(c.answeredAt, 'answered', `${name} · ${interp} ${t('live.ev.answered')}`);
     if (!['waiting', 'calling', 'answered'].includes(c.status)) push(c.updatedAt, c.status, `${name} ${statusLabel}`);
   }
-  return ev.filter((e) => e.at).sort((a, b) => (a.at === b.at ? b.seq - a.seq : a.at < b.at ? 1 : -1));
+  // 혼합 타임존(+09:00 seed / Z runtime) 대비 epoch 비교 + 동시각 seq 타이브레이크
+  const ts = (e) => Date.parse(e.at) || 0;
+  return ev.filter((e) => e.at).sort((a, b) => (ts(a) === ts(b) ? b.seq - a.seq : ts(b) - ts(a)));
 });
 
 // --- 바이어 도착 큐 ---

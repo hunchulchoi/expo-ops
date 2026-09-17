@@ -16,6 +16,7 @@ const SAMPLE = {
     { displayName: 'Buyer Delta', orgName: 'Delta Industries' },
     { displayName: 'Buyer Epsilon', orgName: 'Epsilon GmbH' },
     { displayName: 'Buyer Zeta', orgName: 'Zeta Sourcing' },
+    { displayName: 'Buyer Eta', orgName: 'Eta Retail' },
   ],
   sellers: [
     { displayName: '셀러A', orgName: '주식회사 에이' },
@@ -32,6 +33,7 @@ const SAMPLE = {
     [3, 1, 2], // Delta → 박통역(지각) · 셀러C
     [4, 4, 3], // Epsilon → 정통역 · 셀러D
     [5, 4, 0], // Zeta → 정통역 · 셀러A
+    [6, 0, 0], // Eta → 김통역 · 셀러A (상담 완료 시연용)
   ],
 };
 
@@ -53,6 +55,7 @@ const LIVE = {
     [3, '10:10'],
     [4, '10:20'],
     [5, '10:25'],
+    [6, '10:30'],
   ],
   // [buyer idx, status, created HH:mm, answered HH:mm|null, updated HH:mm] — 상태 전구간 커버
   calls: [
@@ -61,6 +64,7 @@ const LIVE = {
     [3, 'answered', '10:10', '10:15', '10:15'],
     [4, 'calling', '10:20', null, '10:20'],
     [5, 'waiting', '10:25', null, '10:25'],
+    [6, 'done', '10:30', '10:35', '10:55'], // 상담 완료
   ],
 };
 

@@ -299,6 +299,8 @@ describe('LiveView', () => {
       { badge: { id: 'i2', displayName: '박통역' }, status: 'in', arrivedAt: '2026-10-29T10:30:00+09:00', isLate: true },
       { badge: { id: 'i3', displayName: '이통역' }, status: 'out', arrivedAt: '2026-10-29T09:00:00+09:00', leftAt: '2026-10-29T18:00:00+09:00' },
       { badge: { id: 'i4', displayName: '최통역' }, status: 'absent' },
+      // Z 타임존 = 09:40 KST — Buyer Fast 콜 이벤트들과 동일 시각
+      { badge: { id: 'i5', displayName: '한통역' }, status: 'in', arrivedAt: '2026-10-29T00:40:00.000Z', isLate: false },
     ],
     buyers: [
       { badge: { id: 'b1', displayName: 'Buyer Wait' }, arrived: false, match: { interpreter: { id: 'i4', displayName: '최통역' }, slotLabel: 'SLOT 1' } },
@@ -308,6 +310,8 @@ describe('LiveView', () => {
       { badge: { id: 'b5', displayName: 'Buyer Done' }, arrived: true, arrivedAt: '2026-10-29T09:10:00+09:00', match: { interpreter: { id: 'i1', displayName: '김통역' }, slotLabel: 'SLOT 4' }, call: { id: 'c2', status: 'consulting', createdAt: '2026-10-29T09:10:00+09:00', answeredAt: '2026-10-29T09:15:00+09:00', updatedAt: '2026-10-29T09:20:00+09:00' } },
       { badge: { id: 'b6', displayName: 'Buyer Hold' }, arrived: true, arrivedAt: '2026-10-29T09:25:00+09:00', match: { interpreter: { id: 'i4', displayName: '최통역' }, slotLabel: 'SLOT 5' }, call: { id: 'c3', status: 'waiting', createdAt: '2026-10-29T09:25:00+09:00', updatedAt: '2026-10-29T09:25:00+09:00' } },
       { badge: { id: 'b7', displayName: 'Buyer Fast' }, arrived: true, arrivedAt: '2026-10-29T09:05:00+09:00', match: { interpreter: { id: 'i1', displayName: '김통역' }, slotLabel: 'SLOT 6' }, call: { id: 'c4', status: 'consulting', createdAt: '2026-10-29T09:40:00+09:00', answeredAt: '2026-10-29T09:40:00+09:00', updatedAt: '2026-10-29T09:40:00+09:00' } },
+      { badge: { id: 'b8', displayName: 'Buyer Cancel' }, arrived: true, arrivedAt: '2026-10-29T09:00:00+09:00', match: { interpreter: { id: 'i2', displayName: '박통역' }, slotLabel: 'SLOT 7' }, call: { id: 'c5', status: 'cancelled', createdAt: '2026-10-29T09:12:00+09:00', updatedAt: '2026-10-29T09:45:00+09:00' } },
+      { badge: { id: 'b9', displayName: 'Buyer Closed' }, arrived: true, arrivedAt: '2026-10-29T09:00:00+09:00', match: { interpreter: { id: 'i1', displayName: '김통역' }, slotLabel: 'SLOT 8' }, call: { id: 'c6', status: 'done', createdAt: '2026-10-29T09:00:00+09:00', answeredAt: '2026-10-29T09:05:00+09:00', updatedAt: '2026-10-29T10:00:00+09:00' } },
     ],
   };
   const CALLS = [
@@ -338,6 +342,10 @@ describe('LiveView', () => {
     expect(tl).not.toContain('Buyer Hold → 최통역 호출');
     // updatedAt === createdAt 인 진행중 콜도 상태 이벤트를 누락하지 않음
     expect(tl).toContain('Buyer Fast 상담 중');
+    // 종결 상태 라벨
+    expect(tl).toContain('Buyer Cancel 취소');
+    expect(tl).toContain('Buyer Closed 완료');
+    expect(tl).toContain('Buyer Closed · 김통역 응답');
     // 최신 이벤트가 위로
     const items = w.findAll('.timeline li .tl-label').map((x) => x.text());
     expect(items[0]).toContain('이통역 퇴근');
@@ -346,6 +354,8 @@ describe('LiveView', () => {
     expect(items[fastIdx]).toContain('상담 중');
     expect(items[fastIdx + 1]).toContain('응답');
     expect(items[fastIdx + 2]).toContain('호출');
+    // Z vs +09:00 혼합도 epoch 순 정렬 — 같은 순간이면 먼저 push된 도착이 상태 전이 뒤
+    expect(items[fastIdx + 3]).toContain('한통역 도착');
     // 이름 출결 목록 (#49)
     expect(w.find('table').text()).toContain('최통역');
   });

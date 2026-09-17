@@ -52,11 +52,15 @@ describe('seed', () => {
     expect(buyers['Buyer Beta'].match.interpreter.displayName).toBe('최통역');
 
     const statuses = new Set(board.buyers.map((b) => b.call?.status).filter(Boolean));
-    for (const s of ['waiting', 'calling', 'answered', 'consulting', 'cancelled']) {
+    for (const s of ['waiting', 'calling', 'answered', 'consulting', 'cancelled', 'done']) {
       expect(statuses).toContain(s);
     }
     // 타임라인용 시각
     expect(board.buyers.find((b) => b.call)?.call.createdAt).toBeTruthy();
+    // consulting/answered 콜은 answeredAt 노출 — 타임라인 응답 이벤트
+    const consulting = board.buyers.find((b) => b.call?.status === 'consulting').call;
+    expect(consulting.answeredAt).toBeTruthy();
+    expect(consulting.answeredAt < consulting.updatedAt).toBe(true);
 
     const calls = (await get(app, '/api/calls')).json;
     expect(calls.length).toBeGreaterThanOrEqual(5);
