@@ -68,6 +68,8 @@ h2 { font-size: 17px; font-weight: 700; margin-top: 28px; }
   margin-bottom: 18px;
 }
 .wordmark::before { content: '◆ '; }
+.wordmark:has(.brand-logo)::before { content: none; }
+.brand-logo { height: 48px; display: block; }
 .hero h1 { font-size: 40px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 10px; }
 .hero p { color: var(--muted); font-size: 16px; margin: 0; }
 

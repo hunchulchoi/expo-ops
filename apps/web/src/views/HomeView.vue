@@ -22,7 +22,7 @@ const ICONS = {
 <template>
   <main class="page home">
     <div class="hero">
-      <div class="wordmark">EXPOOPS</div>
+      <div class="wordmark"><img src="/logo.svg" alt="ExpoOps" class="brand-logo" /></div>
       <h1>{{ t('home.title') }}</h1>
       <p>{{ t('home.hero') }}</p>
     </div>
