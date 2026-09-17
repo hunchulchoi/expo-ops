@@ -68,6 +68,10 @@ export const MESSAGES = {
         DUPLICATE_ARRIVAL: '이미 도착 처리된 바이어입니다. 호출 상태를 확인하세요.',
         DUPLICATE_SCAN: '방금 스캔한 명찰입니다. 잠시 후 다시 스캔하세요.',
         INVALID_SEQUENCE: '출근 기록이 없습니다. 먼저 출근을 스캔하세요.',
+        BADGE_INACTIVE: '비활성화된 명찰입니다. 명찰 관리에서 상태를 확인하세요.',
+        WRONG_ROLE: '다른 역할의 명찰입니다. 올바른 명찰인지 확인하세요.',
+        WRONG_EVENT: '다른 행사의 명찰입니다. 현재 행사 명찰인지 확인하세요.',
+        INVALID_MODE: '지원하지 않는 스캔 모드입니다. 상단 모드를 확인하세요.',
       },
     },
     board: {
@@ -75,7 +79,8 @@ export const MESSAGES = {
       cols: { expected: '예정', arrived: '도착', late: '지각', out: '퇴근' },
       waiting: '도착 대기', arrivedMark: '도착',
       noMatch: '매칭 없음 — 운영 본부에서 매칭 등록 필요',
-      interpOut: '담당 통역사 미출근 — 출근 처리 후 재스캔',
+      noInterp: '통역사 미지정 — 매칭 정보 확인 필요',
+      interpOut: '담당 통역사 미출근·퇴근 — 출근 처리 후 재스캔',
       empty: '없음',
     },
     ops: {
@@ -165,6 +170,10 @@ export const MESSAGES = {
         DUPLICATE_ARRIVAL: 'Buyer already arrived. Check call status.',
         DUPLICATE_SCAN: 'Badge just scanned. Try again shortly.',
         INVALID_SEQUENCE: 'No check-in record. Scan check-in first.',
+        BADGE_INACTIVE: 'Badge is inactive. Check status in Badge Admin.',
+        WRONG_ROLE: 'Badge has a different role. Check the badge.',
+        WRONG_EVENT: 'Badge belongs to another event. Check the current event.',
+        INVALID_MODE: 'Unsupported scan mode. Check the mode selector.',
       },
     },
     board: {
@@ -172,7 +181,8 @@ export const MESSAGES = {
       cols: { expected: 'Expected', arrived: 'Arrived', late: 'Late', out: 'Out' },
       waiting: 'Waiting', arrivedMark: 'Arrived',
       noMatch: 'No match — register match in Ops HQ',
-      interpOut: 'Interpreter off-site — rescan after check-in',
+      noInterp: 'No interpreter assigned — check match info',
+      interpOut: 'Interpreter not on-site — rescan after check-in',
       empty: 'None',
     },
     ops: {
@@ -262,6 +272,10 @@ export const MESSAGES = {
         DUPLICATE_ARRIVAL: 'すでに到着処理済みのバイヤーです。呼出状態を確認してください。',
         DUPLICATE_SCAN: '直前にスキャンした名札です。しばらくしてから再スキャンしてください。',
         INVALID_SEQUENCE: '出勤記録がありません。先に出勤をスキャンしてください。',
+        BADGE_INACTIVE: '無効化された名札です。名札管理で状態を確認してください。',
+        WRONG_ROLE: '別の役割の名札です。名札を確認してください。',
+        WRONG_EVENT: '別のイベントの名札です。現在のイベントを確認してください。',
+        INVALID_MODE: '未対応のスキャンモードです。上部のモードを確認してください。',
       },
     },
     board: {
@@ -269,7 +283,8 @@ export const MESSAGES = {
       cols: { expected: '予定', arrived: '到着', late: '遅刻', out: '退勤' },
       waiting: '到着待ち', arrivedMark: '到着',
       noMatch: 'マッチングなし — 運営本部で登録が必要',
-      interpOut: '担当通訳 未出勤 — 出勤処理後に再スキャン',
+      noInterp: '通訳 未割当 — マッチング情報の確認が必要',
+      interpOut: '担当通訳 未出勤・退勤 — 出勤処理後に再スキャン',
       empty: 'なし',
     },
     ops: {
@@ -359,6 +374,10 @@ export const MESSAGES = {
         DUPLICATE_ARRIVAL: '该买家已完成到达登记。请确认呼叫状态。',
         DUPLICATE_SCAN: '刚刚扫描过该名牌。请稍后再扫。',
         INVALID_SEQUENCE: '无签到记录。请先扫描签到。',
+        BADGE_INACTIVE: '名牌已停用。请在名牌管理中确认状态。',
+        WRONG_ROLE: '名牌角色不符。请确认名牌。',
+        WRONG_EVENT: '名牌属于其他活动。请确认当前活动。',
+        INVALID_MODE: '不支持的扫描模式。请确认上方模式。',
       },
     },
     board: {
@@ -366,7 +385,8 @@ export const MESSAGES = {
       cols: { expected: '预计', arrived: '到达', late: '迟到', out: '签退' },
       waiting: '等待到达', arrivedMark: '到达',
       noMatch: '无匹配 — 需在运营本部登记',
-      interpOut: '负责口译未签到 — 签到后重新扫描',
+      noInterp: '未分配口译 — 需确认匹配信息',
+      interpOut: '负责口译未签到或已签退 — 签到后重新扫描',
       empty: '无',
     },
     ops: {

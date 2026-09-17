@@ -24,16 +24,23 @@ const interpCols = computed(() => {
 });
 
 const COL_KEYS = ['expected', 'arrived', 'late', 'out'];
+const CALL_CHIP = { waiting: '', calling: 'accent', answered: 'ok', consulting: 'ok', cancelled: 'danger', done: '' };
 const interpStatus = computed(() => Object.fromEntries((board.value?.interpreters ?? []).map((p) => [p.badge.id, p.status])));
 
 const buyers = computed(() => board.value?.buyers ?? []);
 const waiting = computed(() => buyers.value.filter((b) => !b.arrived));
 const arrived = computed(() => buyers.value.filter((b) => b.arrived));
 
+const matchLine = (b) =>
+  b.match
+    ? [b.match.interpreter?.displayName, b.match.slotLabel].filter(Boolean).join(' · ')
+    : '';
+
 function buyerHint(b) {
   if (b.arrived) return '';
   if (!b.match) return t('board.noMatch');
-  if (interpStatus.value[b.match.interpreter?.id] !== 'in') return t('board.interpOut');
+  if (!b.match.interpreter) return t('board.noInterp');
+  if (interpStatus.value[b.match.interpreter.id] !== 'in') return t('board.interpOut');
   return '';
 }
 </script>
@@ -61,14 +68,14 @@ function buyerHint(b) {
     <div class="queue-grid">
       <div v-for="b in waiting" :key="b.badge.id" class="person-card queue waiting">
         <b>{{ b.badge.displayName }}</b>
-        <span class="muted">{{ b.match ? `${b.match.interpreter?.displayName} · ${b.match.slotLabel}` : t('board.waiting') }}</span>
+        <span class="muted">{{ matchLine(b) || '—' }}</span>
         <span v-if="buyerHint(b)" class="chip danger">{{ buyerHint(b) }}</span>
         <span v-else class="chip">{{ t('board.waiting') }}</span>
       </div>
       <div v-for="b in arrived" :key="b.badge.id" class="person-card queue arrived">
         <b>{{ b.badge.displayName }}</b>
-        <span class="muted">{{ b.match?.interpreter?.displayName }} · {{ b.match?.slotLabel }}</span>
-        <span class="chip" :class="b.call?.status === 'calling' ? 'accent' : 'ok'">
+        <span class="muted">{{ matchLine(b) || '-' }}</span>
+        <span class="chip" :class="b.call ? (CALL_CHIP[b.call.status] ?? '') : 'ok'">
           {{ b.call ? tx(`ops.callStatus.${b.call.status}`, b.call.status) : t('board.arrivedMark') }}
         </span>
       </div>

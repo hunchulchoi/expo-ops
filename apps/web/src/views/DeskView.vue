@@ -59,7 +59,7 @@ async function onScan(text) {
       <template v-else>
         <div class="rc-title"><b>{{ result.buyer?.displayName }}</b> {{ t('desk.buyerDone') }} <span class="chip accent">{{ t('desk.calling') }}</span></div>
         <div class="rc-row"><small>{{ t('desk.arrivedAt') }}</small><span class="mono">{{ fmtClock(result.arrivedAt) }}</span></div>
-        <div class="rc-row"><small>{{ t('desk.interpreter') }}</small><b>{{ result.match.interpreter.displayName }}</b></div>
+        <div class="rc-row"><small>{{ t('desk.interpreter') }}</small><b>{{ result.match.interpreter?.displayName ?? '-' }}</b></div>
         <div class="rc-row"><small>{{ t('desk.seller') }}</small><b>{{ result.match.seller?.displayName ?? '-' }}</b></div>
         <div class="rc-row"><small>{{ t('desk.slot') }}</small><span class="mono">{{ result.match.slotLabel ?? '-' }}</span></div>
       </template>

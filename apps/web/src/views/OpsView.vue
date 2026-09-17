@@ -28,19 +28,29 @@ const chip = (cls, label) => h('span', { class: `chip ${cls}` }, label);
 const btn = (label, onClick, cls = '') => h('button', { class: cls, onClick }, label);
 
 const PERSON_STATUS = {
-  absent: () => chip('', t('board.cols.expected')),
-  in: (p) => chip(p.isLate ? 'danger' : 'ok', t('ops.checkin')),
-  out: () => chip('danger', t('ops.checkout')),
+  absent: () => chip('', t('ops.stats.absent')),
+  in: () => chip('ok', t('ops.checkin')),
+  out: () => chip('', t('ops.checkout')),
 };
 
 const attendanceCols = [
   { accessorFn: (p) => p.badge?.displayName, header: () => t('ops.cols.name') },
-  { accessorKey: 'arrivedAt', header: () => t('ops.cols.time'), meta: { tdClass: 'mono' }, cell: ({ getValue }) => (getValue() ? fmtClock(getValue()) : '-') },
+  {
+    id: 'time', header: () => t('ops.cols.time'), meta: { tdClass: 'mono' },
+    cell: ({ row }) => {
+      const p = row.original;
+      const inT = p.arrivedAt ? fmtClock(p.arrivedAt) : '-';
+      return p.leftAt ? `${inT} → ${fmtClock(p.leftAt)}` : inT;
+    },
+  },
   { id: 'late', header: () => t('ops.late'), cell: ({ row }) => (row.original.isLate ? chip('danger', t('ops.late')) : '') },
   { id: 'status', header: () => t('ops.cols.status'), cell: ({ row }) => PERSON_STATUS[row.original.status]?.(row.original) },
   {
     id: 'actions', header: () => t('ops.cols.corrected'),
-    cell: ({ row }) => (row.original.recordId ? btn(t('ops.edit'), () => openEdit(row.original)) : ''),
+    cell: ({ row }) => [
+      row.original.corrected ? chip('', t('ops.corrected')) : '',
+      row.original.recordId ? btn(t('ops.edit'), () => openEdit(row.original)) : '',
+    ],
   },
 ];
 
@@ -73,7 +83,10 @@ async function cancelCall(c) {
 
 function openEdit(person) {
   const rec = summary.value.records.find((r) => r.id === person.recordId);
-  if (!rec) return;
+  if (!rec) {
+    message.value = 'errors.NOT_FOUND';
+    return;
+  }
   editing.value = rec;
   editForm.value = { scannedAt: rec.scannedAt, isLate: rec.isLate, note: rec.note ?? '' };
 }

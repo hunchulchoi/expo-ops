@@ -1,6 +1,6 @@
 // EXPOOPSMVP-46/47/49: 사람 단위 보드 — 통역사 예정/도착/지각/퇴근 + 바이어 도착 큐
 import { describe, it, expect } from 'vitest';
-import { makeTestApp, get, post, checkInMatchedInterpreter } from './helpers.js';
+import { makeTestApp, get, post, patch, checkInMatchedInterpreter } from './helpers.js';
 
 describe('GET /api/board', () => {
   it('lists all interpreters as absent before any scan', async () => {
@@ -26,9 +26,36 @@ describe('GET /api/board', () => {
     const byId = Object.fromEntries(res.json.interpreters.map((p) => [p.badge.id, p]));
     expect(byId[a.id].status).toBe('in');
     expect(byId[b.id].isLate).toBe(true);
+    expect(byId[b.id].status).toBe('in');
     expect(byId[c.id].status).toBe('out');
     expect(byId[a.id].arrivedAt).toBeTruthy();
     expect(byId[a.id].recordId).toBeTruthy();
+  });
+
+  it('keeps check-in time + corrected flag visible after check_out', async () => {
+    const { app, badges } = makeTestApp();
+    const a = badges.find((x) => x.role === 'interpreter');
+    const inRes = await post(app, '/api/scan/attendance', { publicId: a.public_id, mode: 'check_in' });
+    await post(app, '/api/scan/attendance', { publicId: a.public_id, mode: 'check_out' });
+    await patch(app, `/api/attendance/${inRes.json.id}`, { isLate: true });
+    const res = await get(app, '/api/board');
+    const p = res.json.interpreters.find((x) => x.badge.id === a.id);
+    expect(p.status).toBe('out');
+    expect(p.arrivedAt).toBeTruthy();
+    expect(p.leftAt).toBeTruthy();
+    expect(p.isLate).toBe(true);
+    expect(p.corrected).toBe(true);
+    expect(p.recordId).toBe(inRes.json.id);
+  });
+
+  it('uses scan order, not corrected scanned_at, for latest state', async () => {
+    const { app, badges } = makeTestApp();
+    const a = badges.find((x) => x.role === 'interpreter');
+    await post(app, '/api/scan/attendance', { publicId: a.public_id, mode: 'check_in' });
+    // 클라이언트가 퇴근 시각을 출근보다 과거로 정정해도 상태는 out 유지
+    await post(app, '/api/scan/attendance', { publicId: a.public_id, mode: 'check_out', scannedAt: '2000-01-01T00:00:00Z' });
+    const res = await get(app, '/api/board');
+    expect(res.json.interpreters.find((x) => x.badge.id === a.id).status).toBe('out');
   });
 
   it('buyers: expected with match + arrived flag + interpreter name', async () => {

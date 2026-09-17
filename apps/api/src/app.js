@@ -81,8 +81,9 @@ export function createApp(db) {
   }
 
   function lastAttendance(badgeId) {
+    // 스캔 순서(삽입 순서) 기준 — 클라이언트가 정정한 scanned_at 과거값에 흔들리지 않음
     return db
-      .prepare('SELECT * FROM attendance_records WHERE badge_id=? ORDER BY scanned_at DESC LIMIT 1')
+      .prepare('SELECT * FROM attendance_records WHERE badge_id=? ORDER BY rowid DESC LIMIT 1')
       .get(badgeId);
   }
 
@@ -254,26 +255,44 @@ export function createApp(db) {
   app.get('/api/board', (req, res, next) => {
     const event = currentEvent();
     if (!event) return next(err.notFound());
-    const interpreters = db
-      .prepare("SELECT * FROM badges WHERE event_id=? AND role='interpreter' AND active=1 ORDER BY display_name")
-      .all(event.id)
+    const attByBadge = new Map();
+    for (const r of db.prepare('SELECT * FROM attendance_records WHERE event_id=? ORDER BY rowid').all(event.id)) {
+      const arr = attByBadge.get(r.badge_id) ?? [];
+      arr.push(r);
+      attByBadge.set(r.badge_id, arr);
+    }
+    const matchByBuyer = new Map(
+      db.prepare('SELECT * FROM matches WHERE event_id=?').all(event.id).map((m) => [m.buyer_badge_id, m])
+    );
+    const callByBuyer = new Map();
+    for (const c of db.prepare('SELECT * FROM calls WHERE event_id=? ORDER BY created_at').all(event.id)) {
+      callByBuyer.set(c.buyer_badge_id, c);
+    }
+    const people = db
+      .prepare("SELECT * FROM badges WHERE event_id=? AND role IN ('interpreter','buyer') AND active=1 ORDER BY display_name")
+      .all(event.id);
+    const interpreters = people
+      .filter((b) => b.role === 'interpreter')
       .map((b) => {
-        const last = lastAttendance(b.id);
+        const recs = attByBadge.get(b.id) ?? [];
+        const last = recs.at(-1);
+        const checkIn = recs.findLast((r) => r.type === 'check_in');
         return {
           badge: badgeJson(b),
           status: last?.type === 'check_in' ? 'in' : last?.type === 'check_out' ? 'out' : 'absent',
-          arrivedAt: last?.type === 'check_in' ? last.scanned_at : null,
-          isLate: last?.type === 'check_in' ? !!last.is_late : false,
-          recordId: last?.id ?? null,
+          arrivedAt: checkIn?.scanned_at ?? null,
+          leftAt: last?.type === 'check_out' ? last.scanned_at : null,
+          isLate: !!checkIn?.is_late,
+          corrected: !!checkIn?.corrected_at,
+          recordId: checkIn?.id ?? last?.id ?? null,
         };
       });
-    const buyers = db
-      .prepare("SELECT * FROM badges WHERE event_id=? AND role='buyer' AND active=1 ORDER BY display_name")
-      .all(event.id)
+    const buyers = people
+      .filter((b) => b.role === 'buyer')
       .map((b) => {
-        const last = lastAttendance(b.id);
-        const match = db.prepare('SELECT * FROM matches WHERE buyer_badge_id=?').get(b.id);
-        const call = db.prepare('SELECT * FROM calls WHERE buyer_badge_id=? ORDER BY created_at DESC LIMIT 1').get(b.id);
+        const last = (attByBadge.get(b.id) ?? []).at(-1);
+        const match = matchByBuyer.get(b.id);
+        const call = callByBuyer.get(b.id);
         return {
           badge: badgeJson(b),
           arrived: !!last,
