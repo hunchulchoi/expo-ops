@@ -4,28 +4,67 @@ import { generatePublicId } from './public-id.js';
 const SAMPLE = {
   interpreters: [
     { displayName: '김통역', orgName: '통역팀' },
-    { displayName: '이통역', orgName: '통역팀' },
     { displayName: '박통역', orgName: '통역팀' },
+    { displayName: '이통역', orgName: '통역팀' },
+    { displayName: '최통역', orgName: '통역팀' },
+    { displayName: '정통역', orgName: '통역팀' },
   ],
   buyers: [
     { displayName: 'Buyer Alpha', orgName: 'Alpha Trading' },
     { displayName: 'Buyer Beta', orgName: 'Beta Corp' },
     { displayName: 'Buyer Gamma', orgName: 'Gamma Ltd' },
+    { displayName: 'Buyer Delta', orgName: 'Delta Industries' },
+    { displayName: 'Buyer Epsilon', orgName: 'Epsilon GmbH' },
+    { displayName: 'Buyer Zeta', orgName: 'Zeta Sourcing' },
   ],
   sellers: [
     { displayName: '셀러A', orgName: '주식회사 에이' },
     { displayName: '셀러B', orgName: '주식회사 비' },
     { displayName: '셀러C', orgName: '주식회사 씨' },
+    { displayName: '셀러D', orgName: '주식회사 디' },
+    { displayName: '셀러E', orgName: '주식회사 이' }, // 매칭 없는 셀러 (예외 시연용)
   ],
   staff: [{ displayName: '운영자', orgName: '운영본부' }],
-  // buyer index -> [interpreter index, seller index]; buyer[2] has no match (매칭 없음 시연용)
+  // [buyer idx, interpreter idx, seller idx]; buyer[2] Gamma = 매칭 없음 시연용
   matchPairs: [
-    [0, 0, 0],
-    [1, 1, 1],
+    [0, 0, 0], // Alpha → 김통역 · 셀러A
+    [1, 3, 1], // Beta → 최통역(미출근) · 셀러B
+    [3, 1, 2], // Delta → 박통역(지각) · 셀러C
+    [4, 4, 3], // Epsilon → 정통역 · 셀러D
+    [5, 4, 0], // Zeta → 정통역 · 셀러A
   ],
 };
 
-export function seedSampleData(db) {
+// EXPOOPSMVP-50: 시연용 라이브 상태 — 리셋 후에도 동일하게 재현
+// 행사일 2026-10-29, 출근 마감 10:00 기준
+const LIVE = {
+  // [interpreter idx, type, HH:mm] — 김 정상, 박 지각, 이 출근→퇴근, 최 미출근, 정 정상
+  attendance: [
+    [0, 'check_in', '09:12'],
+    [1, 'check_in', '10:32'], // 지각
+    [2, 'check_in', '09:05'],
+    [2, 'check_out', '17:40'],
+    [4, 'check_in', '09:48'],
+  ],
+  // [buyer idx, HH:mm] — Gamma만 미도착
+  buyerArrivals: [
+    [0, '09:40'],
+    [1, '09:55'],
+    [3, '10:10'],
+    [4, '10:20'],
+    [5, '10:25'],
+  ],
+  // [buyer idx, status, created HH:mm, updated HH:mm] — 상태 전구간 커버
+  calls: [
+    [0, 'consulting', '09:40', '09:50'],
+    [1, 'cancelled', '09:55', '10:05'], // 통역사 미출근 → 호출 취소된 케이스
+    [3, 'answered', '10:10', '10:15'],
+    [4, 'calling', '10:20', '10:20'],
+    [5, 'waiting', '10:25', '10:25'],
+  ],
+};
+
+export function seedSampleData(db, { live = false } = {}) {
   db.exec('DELETE FROM calls; DELETE FROM attendance_records; DELETE FROM matches; DELETE FROM badges; DELETE FROM events;');
 
   const eventId = randomUUID();
@@ -64,22 +103,45 @@ export function seedSampleData(db) {
   const insMatch = db.prepare(
     'INSERT INTO matches (id,event_id,buyer_badge_id,interpreter_badge_id,seller_badge_id,slot_label) VALUES (?,?,?,?,?,?)'
   );
+  const buyerBadges = badges.filter((b) => b.role === 'buyer');
+  const interpBadges = badges.filter((b) => b.role === 'interpreter');
+  const sellerBadges = badges.filter((b) => b.role === 'seller');
   for (const [bi, ii, si] of SAMPLE.matchPairs) {
     const id = randomUUID();
-    insMatch.run(
-      id,
-      eventId,
-      badges.filter((b) => b.role === 'buyer')[bi].id,
-      badges.filter((b) => b.role === 'interpreter')[ii].id,
-      badges.filter((b) => b.role === 'seller')[si].id,
-      `SLOT ${bi + 1}`
-    );
+    insMatch.run(id, eventId, buyerBadges[bi].id, interpBadges[ii].id, sellerBadges[si].id, `SLOT ${bi + 1}`);
     matches.push(db.prepare('SELECT * FROM matches WHERE id=?').get(id));
   }
 
-  return {
+  const ctx = {
     event: db.prepare('SELECT * FROM events WHERE id=?').get(eventId),
     badges: db.prepare('SELECT * FROM badges WHERE event_id=?').all(eventId),
     matches,
   };
+  if (live) seedLiveState(db, ctx);
+  return ctx;
 }
+
+function seedLiveState(db, { event, badges, matches }) {
+  const at = (hm) => `2026-10-29T${hm}:00+09:00`;
+  const insAtt = db.prepare(
+    'INSERT INTO attendance_records (id,event_id,badge_id,type,scanned_at,is_late) VALUES (?,?,?,?,?,?)'
+  );
+  for (const [ii, type, hm] of LIVE.attendance) {
+    const b = interpAt(badges, ii);
+    const late = type === 'check_in' && hm > '10:00' ? 1 : 0;
+    insAtt.run(randomUUID(), event.id, b.id, type, at(hm), late);
+  }
+  const buyerAt = (i) => badges.filter((b) => b.role === 'buyer')[i];
+  for (const [bi, hm] of LIVE.buyerArrivals) {
+    insAtt.run(randomUUID(), event.id, buyerAt(bi).id, 'check_in', at(hm), 0);
+  }
+  const insCall = db.prepare(
+    'INSERT INTO calls (id,event_id,match_id,buyer_badge_id,interpreter_badge_id,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)'
+  );
+  for (const [bi, status, cHm, uHm] of LIVE.calls) {
+    const match = matches.find((m) => m.buyer_badge_id === buyerAt(bi).id);
+    insCall.run(randomUUID(), event.id, match.id, match.buyer_badge_id, match.interpreter_badge_id, status, at(cHm), at(uHm));
+  }
+}
+
+const interpAt = (badges, i) => badges.filter((b) => b.role === 'interpreter')[i];

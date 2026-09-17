@@ -31,6 +31,46 @@ describe('seed', () => {
     expect(res.json.event.id).toBeTruthy();
     expect(res.json.badges.length).toBeGreaterThanOrEqual(5);
   });
+
+  // EXPOOPSMVP-50: 리셋 후 라이브 상태 재현 — 보드/모니터가 빈 화면이 아니어야 함
+  it('live seed populates every board/queue/call state', async () => {
+    const { app } = makeTestApp();
+    await post(app, '/api/seed');
+    const board = (await get(app, '/api/board')).json;
+
+    const iStatus = Object.fromEntries(board.interpreters.map((p) => [p.badge.displayName, p]));
+    expect(iStatus['김통역'].status).toBe('in');
+    expect(iStatus['박통역'].status).toBe('in');
+    expect(iStatus['박통역'].isLate).toBe(true); // 지각 1
+    expect(iStatus['이통역'].status).toBe('out'); // 퇴근 1
+    expect(iStatus['최통역'].status).toBe('absent'); // 미출근 1
+
+    const buyers = Object.fromEntries(board.buyers.map((b) => [b.badge.displayName, b]));
+    expect(buyers['Buyer Gamma'].arrived).toBe(false); // 미도착
+    expect(buyers['Buyer Gamma'].match).toBeNull(); // 매칭 없음
+    expect(buyers['Buyer Beta'].arrived).toBe(true); // 도착했지만 통역사 미출근
+    expect(buyers['Buyer Beta'].match.interpreter.displayName).toBe('최통역');
+
+    const statuses = new Set(board.buyers.map((b) => b.call?.status).filter(Boolean));
+    for (const s of ['waiting', 'calling', 'answered', 'consulting', 'cancelled']) {
+      expect(statuses).toContain(s);
+    }
+    // 타임라인용 시각
+    expect(board.buyers.find((b) => b.call)?.call.createdAt).toBeTruthy();
+
+    const calls = (await get(app, '/api/calls')).json;
+    expect(calls.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('live seed is repeatable after reset', async () => {
+    const { app } = makeTestApp();
+    await post(app, '/api/seed');
+    const first = (await get(app, '/api/board')).json;
+    await post(app, '/api/seed');
+    const second = (await get(app, '/api/board')).json;
+    expect(second.interpreters.map((p) => p.status)).toEqual(first.interpreters.map((p) => p.status));
+    expect(second.buyers.map((b) => b.call?.status ?? null)).toEqual(first.buyers.map((b) => b.call?.status ?? null));
+  });
 });
 
 describe('validation (issue 12)', () => {

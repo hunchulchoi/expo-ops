@@ -128,7 +128,7 @@ export function createApp(db) {
   });
 
   app.post('/api/seed', (req, res) => {
-    const { event, badges, matches } = seedSampleData(db);
+    const { event, badges, matches } = seedSampleData(db, { live: true });
     res.json({ event, badges: badges.map(badgeJson), matches });
   });
 
@@ -298,7 +298,7 @@ export function createApp(db) {
           arrived: !!last,
           arrivedAt: last?.scanned_at ?? null,
           match: match ? { id: match.id, slotLabel: match.slot_label, interpreter: badgeName(match.interpreter_badge_id), seller: badgeName(match.seller_badge_id) } : null,
-          call: call ? { id: call.id, status: call.status } : null,
+          call: call ? { id: call.id, status: call.status, createdAt: call.created_at, updatedAt: call.updated_at } : null,
         };
       });
     res.json({ interpreters, buyers });
@@ -389,22 +389,27 @@ export function createApp(db) {
   app.post('/api/scan/seller', (req, res, next) => {
     try {
       const { badge, event } = resolveBadge(extractPublicId(req.body), { role: 'seller' });
-      const match = db.prepare('SELECT * FROM matches WHERE seller_badge_id=? AND event_id=? ORDER BY id DESC').get(badge.id, event.id);
-      if (!match) throw err.matchNotFound();
-      const call = db.prepare(
-        "SELECT * FROM calls WHERE match_id=? AND status='consulting' ORDER BY created_at DESC LIMIT 1"
-      ).get(match.id);
-      if (!call) throw err.consultNotStarted();
+      // 셀러가 여러 매칭을 가질 수 있으므로 consulting 콜이 있는 매칭을 고른다
+      const rows = db.prepare(
+        `SELECT c.id AS call_id, c.status, c.consult_draft, c.created_at AS call_created,
+                m.id AS match_id, m.slot_label, m.buyer_badge_id, m.interpreter_badge_id
+         FROM matches m LEFT JOIN calls c ON c.match_id = m.id AND c.status = 'consulting'
+         WHERE m.seller_badge_id=? AND m.event_id=?
+         ORDER BY c.created_at DESC`
+      ).all(badge.id, event.id);
+      if (!rows.length) throw err.matchNotFound();
+      const hit = rows.find((r) => r.call_id);
+      if (!hit) throw err.consultNotStarted();
       res.json({
         draft: {
-          callId: call.id,
-          matchId: match.id,
-          slotLabel: match.slot_label,
+          callId: hit.call_id,
+          matchId: hit.match_id,
+          slotLabel: hit.slot_label,
           seller: badgeJson(badge),
-          buyer: badgeName(match.buyer_badge_id),
-          interpreter: badgeName(match.interpreter_badge_id),
-          callStatus: call.status,
-          saved: call.consult_draft ? JSON.parse(call.consult_draft) : null,
+          buyer: badgeName(hit.buyer_badge_id),
+          interpreter: badgeName(hit.interpreter_badge_id),
+          callStatus: hit.status,
+          saved: hit.consult_draft ? JSON.parse(hit.consult_draft) : null,
         },
       });
     } catch (e) { next(e); }
