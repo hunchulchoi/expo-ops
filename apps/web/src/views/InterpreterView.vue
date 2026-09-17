@@ -2,12 +2,12 @@
 import { ref, computed, onMounted } from 'vue';
 import { api } from '../api.js';
 import { useSse } from '../useSse.js';
-import { t } from '../i18n.js';
+import { t, tx } from '../i18n.js';
 
 const interpreters = ref([]);
 const calls = ref([]);
 const selected = ref('');
-const error = ref('');
+const error = ref(null);
 const info = ref('');
 
 const myCalls = computed(() =>
@@ -25,35 +25,35 @@ onMounted(async () => {
 useSse({ 'call.updated': load }, load);
 
 async function answer(call) {
-  error.value = '';
+  error.value = null;
   info.value = '';
   try {
     await api.post(`/api/calls/${call.id}/answer`);
-    info.value = t('interpreter.answered');
+    info.value = 'interpreter.answered';
     await load();
   } catch (e) {
-    error.value = e.message;
+    error.value = e;
   }
 }
 
 async function startConsult(call) {
-  error.value = '';
+  error.value = null;
   try {
     await api.post(`/api/calls/${call.id}/transition`, { to: 'consulting' });
     await load();
   } catch (e) {
-    error.value = e.message;
+    error.value = e;
   }
 }
 
 async function cancel(call) {
-  error.value = '';
+  error.value = null;
   try {
     await api.post(`/api/calls/${call.id}/transition`, { to: 'cancelled' });
-    info.value = t('interpreter.cancelled');
+    info.value = 'interpreter.cancelled';
     await load();
   } catch (e) {
-    error.value = e.message;
+    error.value = e;
   }
 }
 </script>
@@ -68,11 +68,11 @@ async function cancel(call) {
         <option v-for="b in interpreters" :key="b.id" :value="b.id">{{ b.displayName }}</option>
       </select>
     </label>
-    <p v-if="error" class="error">{{ error }}</p>
-    <p v-if="info" class="ok">{{ info }}</p>
+    <p v-if="error" class="error">{{ tx(`errors.${error.code}`, error.message) }}</p>
+    <p v-if="info" class="ok">{{ t(info) }}</p>
     <div v-if="selected && !myCalls.length" class="muted">{{ t('interpreter.none') }}</div>
     <div v-for="c in myCalls" :key="c.id" class="result-card">
-      <div class="rc-title">{{ t('interpreter.buyer') }}: {{ c.buyer?.displayName }} <span class="chip accent">{{ c.status }}</span></div>
+      <div class="rc-title">{{ t('interpreter.buyer') }}: {{ c.buyer?.displayName }} <span class="chip accent">{{ tx(`ops.callStatus.${c.status}`, c.status) }}</span></div>
       <div class="row-actions">
         <button v-if="c.status === 'calling' || c.status === 'waiting'" class="primary" @click="answer(c)">{{ t('interpreter.answer') }}</button>
         <button v-if="c.status === 'answered'" class="primary" @click="startConsult(c)">{{ t('interpreter.startConsult') }}</button>

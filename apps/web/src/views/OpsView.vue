@@ -3,7 +3,7 @@ import { ref, onMounted } from 'vue';
 import { api } from '../api.js';
 import { useSse } from '../useSse.js';
 import { fmtClock } from '../fmt.js';
-import { t } from '../i18n.js';
+import { t, tx } from '../i18n.js';
 
 const summary = ref(null);
 const calls = ref([]);
@@ -23,7 +23,7 @@ const STATUS_CHIP = { waiting: '', calling: 'accent', answered: 'ok', consulting
 async function cancelCall(c) {
   try {
     await api.post(`/api/calls/${c.id}/transition`, { to: 'cancelled' });
-    message.value = t('ops.callCancelled');
+    message.value = 'ops.callCancelled';
     await load();
   } catch (e) {
     message.value = e.message;
@@ -41,7 +41,7 @@ async function saveEdit() {
     isLate: editForm.value.isLate,
     note: editForm.value.note,
   });
-  message.value = t('ops.recordFixed');
+  message.value = 'ops.recordFixed';
   editing.value = null;
   await load();
 }
@@ -62,7 +62,7 @@ async function saveEdit() {
       <div class="stat amber"><b>{{ summary.absent }}</b><span>{{ t('ops.stats.absent') }}</span></div>
       <div class="stat"><b>{{ summary.total }}</b><span>{{ t('ops.stats.total') }}</span></div>
     </div>
-    <p v-if="message" class="ok">{{ message }}</p>
+    <p v-if="message" class="ok">{{ tx(message, message) }}</p>
     <table v-if="summary" class="data-table">
       <thead>
         <tr><th>{{ t('ops.cols.name') }}</th><th>{{ t('ops.cols.kind') }}</th><th>{{ t('ops.cols.time') }}</th><th>{{ t('ops.cols.status') }}</th><th>{{ t('ops.cols.corrected') }}</th><th></th></tr>
@@ -89,7 +89,7 @@ async function saveEdit() {
           <td>{{ c.buyer?.displayName }}</td>
           <td>{{ c.interpreter?.displayName }}</td>
           <td class="mono">{{ c.slotLabel ?? '-' }}</td>
-          <td><span class="chip" :class="STATUS_CHIP[c.status]">{{ t(`ops.callStatus.${c.status}`) }}</span></td>
+          <td><span class="chip" :class="STATUS_CHIP[c.status]">{{ tx(`ops.callStatus.${c.status}`, c.status) }}</span></td>
           <td>
             <button v-if="['waiting','calling','answered'].includes(c.status)" class="danger" @click="cancelCall(c)">{{ t('ops.cancel') }}</button>
           </td>

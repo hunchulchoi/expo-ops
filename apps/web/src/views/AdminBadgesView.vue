@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue';
 import QRCode from 'qrcode';
 import { api } from '../api.js';
-import { t } from '../i18n.js';
+import { t, tx } from '../i18n.js';
 
 const badges = ref([]);
 
@@ -28,7 +28,7 @@ function print() {
       <div v-for="b in badges" :key="b.id" class="badge-card">
         <img :src="b.qrDataUrl" :alt="b.publicId" />
         <strong>{{ b.displayName }}</strong>
-        <span>{{ t(`badges.role.${b.role}`) }} · {{ b.orgName ?? '' }}</span>
+        <span>{{ tx(`badges.role.${b.role}`, b.role) }}{{ b.orgName ? ` · ${b.orgName}` : '' }}</span>
         <code>{{ b.publicId }}</code>
       </div>
     </div>

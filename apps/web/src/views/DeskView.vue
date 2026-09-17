@@ -3,15 +3,15 @@ import { ref } from 'vue';
 import ScanWidget from '../components/ScanWidget.vue';
 import { api } from '../api.js';
 import { fmtClock } from '../fmt.js';
-import { t } from '../i18n.js';
+import { t, tx } from '../i18n.js';
 
 const MODES = ['check_in', 'check_out', 'buyer'];
 const mode = ref('check_in');
 const result = ref(null);
-const error = ref('');
+const error = ref(null);
 
 async function onScan(text) {
-  error.value = '';
+  error.value = null;
   result.value = null;
   try {
     if (mode.value === 'buyer') {
@@ -20,7 +20,7 @@ async function onScan(text) {
       result.value = { kind: 'attendance', ...(await api.post('/api/scan/attendance', { qr: text, mode: mode.value })) };
     }
   } catch (e) {
-    error.value = e.message;
+    error.value = e;
   }
 }
 </script>
@@ -33,11 +33,11 @@ async function onScan(text) {
         v-for="m in MODES"
         :key="m"
         :class="{ active: mode === m }"
-        @click="mode = m; result = null; error = ''"
+        @click="mode = m; result = null; error = null"
       >{{ t(`desk.modes.${m}`) }}</button>
     </div>
     <ScanWidget @scan="onScan" />
-    <p v-if="error" class="error">{{ error }}</p>
+    <p v-if="error" class="error">{{ tx(`errors.${error.code}`, error.message) }}</p>
     <div v-if="result" class="result-card">
       <template v-if="result.kind === 'attendance'">
         <div class="rc-title">

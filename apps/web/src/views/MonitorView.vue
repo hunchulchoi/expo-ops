@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue';
 import { api } from '../api.js';
 import { useSse } from '../useSse.js';
-import { t } from '../i18n.js';
+import { t, tx } from '../i18n.js';
 
 const calls = ref([]);
 
@@ -22,7 +22,7 @@ const { connected } = useSse({ 'call.updated': load }, load);
     <p v-if="!calls.length" class="monitor-empty">{{ t('monitor.empty') }}</p>
     <div class="monitor-grid">
       <div v-for="c in calls" :key="c.id" class="call-card" :data-status="c.status">
-        <div class="call-status">{{ t(`monitor.status.${c.status}`) }}</div>
+        <div class="call-status">{{ tx(`monitor.status.${c.status}`, c.status) }}</div>
         <div class="call-names">
           <div><small>{{ t('monitor.buyer') }}</small><b>{{ c.buyer?.displayName }}</b></div>
           <div><small>{{ t('monitor.interpreter') }}</small><b>{{ c.interpreter?.displayName }}</b></div>

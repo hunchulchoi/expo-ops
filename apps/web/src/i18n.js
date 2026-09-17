@@ -7,16 +7,24 @@ export const LOCALES = [
   { code: 'zh', label: '中文' },
 ];
 
-const storage = typeof localStorage !== 'undefined' ? localStorage : null;
-export const locale = ref(storage?.getItem('locale') ?? 'ko');
-
-export function setLocale(code) {
-  if (!M[code]) return;
-  locale.value = code;
-  storage?.setItem('locale', code);
+function validLocale(v) {
+  return LOCALES.some((l) => l.code === v) ? v : 'ko';
 }
 
-const M = {
+const storage = typeof localStorage !== 'undefined' ? localStorage : null;
+export const locale = ref(validLocale(storage?.getItem('locale')));
+
+export function setLocale(code) {
+  if (!MESSAGES[code]) return;
+  locale.value = code;
+  storage?.setItem('locale', code);
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = code;
+    document.title = t('home.title');
+  }
+}
+
+export const MESSAGES = {
   ko: {
     banner: { demo: '데모 — 모든 데이터는 샘플입니다', home: '역할 선택으로' },
     home: {
@@ -312,12 +320,23 @@ const M = {
 };
 
 export function t(path) {
+  if (typeof path !== 'string') return path ?? '';
   const parts = path.replace(/\[(\d+)\]/g, '.$1').split('.');
-  let cur = M[locale.value];
+  let cur = MESSAGES[locale.value];
   for (const p of parts) cur = cur?.[p];
-  if (cur === undefined) {
-    cur = M.ko;
+  if (cur === undefined && locale.value !== 'ko') {
+    cur = MESSAGES.ko;
     for (const p of parts) cur = cur?.[p];
   }
   return cur ?? path;
+}
+
+export function tx(path, fallback) {
+  const v = t(path);
+  return v === path ? fallback : v;
+}
+
+if (typeof document !== 'undefined') {
+  document.documentElement.lang = locale.value;
+  document.title = t('home.title');
 }

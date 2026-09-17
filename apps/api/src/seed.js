@@ -72,7 +72,7 @@ export function seedSampleData(db) {
       badges.filter((b) => b.role === 'buyer')[bi].id,
       badges.filter((b) => b.role === 'interpreter')[ii].id,
       badges.filter((b) => b.role === 'seller')[si].id,
-      `슬롯 ${bi + 1}`
+      `SLOT ${bi + 1}`
     );
     matches.push(db.prepare('SELECT * FROM matches WHERE id=?').get(id));
   }

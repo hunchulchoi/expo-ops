@@ -38,7 +38,7 @@ async function toggleCamera() {
     );
     cameraOn.value = true;
   } catch {
-    cameraError.value = t('scan.cameraError');
+    cameraError.value = 'scan.cameraError';
   }
 }
 
@@ -67,7 +67,7 @@ onBeforeUnmount(stopCamera);
     <button class="camera-toggle" @click="toggleCamera">
       {{ cameraOn ? t('scan.cameraOff') : t('scan.cameraOn') }}
     </button>
-    <p v-if="cameraError" class="error">{{ cameraError }}</p>
+    <p v-if="cameraError" class="error">{{ t(cameraError) }}</p>
     <div :id="readerId" v-show="cameraOn" class="qr-reader"></div>
   </div>
 </template>

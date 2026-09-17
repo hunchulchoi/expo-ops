@@ -1,6 +1,6 @@
 // EXPOOPSMVP-13/15/16: 역할 라우팅, 수동 입력, 샘플 고지
 // 리뷰 반영: 뷰 동작·에러 표시 테스트 추가
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { routes } from '../src/router.js';
 import SampleBanner from '../src/components/SampleBanner.vue';
@@ -19,7 +19,9 @@ vi.mock('../src/api.js', () => ({
   },
 }));
 import { api, ApiFail } from '../src/api.js';
-import { t, setLocale, locale } from '../src/i18n.js';
+import { t, tx, setLocale, locale, MESSAGES, LOCALES } from '../src/i18n.js';
+
+afterEach(() => setLocale('ko'));
 
 describe('routes', () => {
   it('provides all role routes', () => {
@@ -51,11 +53,60 @@ describe('i18n', () => {
     setLocale('ko');
   });
 
+  it('falls back to ko when active locale misses a key', () => {
+    const backup = MESSAGES.en.banner.home;
+    delete MESSAGES.en.banner.home;
+    setLocale('en');
+    expect(t('banner.home')).toBe('역할 선택으로');
+    MESSAGES.en.banner.home = backup;
+    setLocale('ko');
+  });
+
+  it('rejects unknown locale codes', () => {
+    setLocale('xx');
+    expect(locale.value).toBe('ko');
+  });
+
   it('banner re-renders in English', async () => {
     setLocale('en');
     const w = mount(SampleBanner, { global: { stubs: { RouterLink: true } } });
     expect(w.text()).toContain('Demo');
     setLocale('ko');
+  });
+
+  it('mounted component re-renders on locale switch', async () => {
+    const w = mount(SampleBanner, { global: { stubs: { RouterLink: true } } });
+    expect(w.text()).toContain('샘플');
+    setLocale('ja');
+    await w.vm.$nextTick();
+    expect(w.text()).toContain('サンプル');
+  });
+
+  it('tx returns fallback on missing key', () => {
+    expect(tx('badges.role.ghost', 'ghost')).toBe('ghost');
+    expect(tx('badges.role.buyer', 'x')).toBe('바이어');
+  });
+
+  it('t resolves array index paths', () => {
+    expect(t('home.roles.desk[0]')).toBe('접수 데스크');
+    setLocale('en');
+    expect(t('home.roles.desk[0]')).toBe('Reception Desk');
+  });
+
+  it('t tolerates non-string input', () => {
+    expect(t(undefined)).toBe('');
+    expect(t(null)).toBe('');
+  });
+
+  it('all locales have identical key structure', () => {
+    const keys = (o, pre = '') =>
+      Object.entries(o).flatMap(([k, v]) =>
+        v && typeof v === 'object' ? keys(v, `${pre}${k}.`) : [`${pre}${k}`]
+      );
+    const ko = keys(MESSAGES.ko).sort();
+    for (const code of ['en', 'ja', 'zh']) {
+      expect(keys(MESSAGES[code]).sort()).toEqual(ko);
+    }
   });
 });
 
