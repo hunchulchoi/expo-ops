@@ -55,7 +55,7 @@ h2 { font-size: 17px; font-weight: 700; margin-top: 28px; }
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(rgba(11, 18, 32, 0.72), rgba(11, 18, 32, 0.93)),
+    linear-gradient(rgba(11, 18, 32, 0.78), rgba(11, 18, 32, 0.94)),
     url('/hero-bg.jpg') center / cover no-repeat;
 }
 .hero { padding: 56px 0 36px; text-align: left; }
