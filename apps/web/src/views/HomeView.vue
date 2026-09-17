@@ -20,7 +20,7 @@ const ICONS = {
 </script>
 
 <template>
-  <main class="page">
+  <main class="page home">
     <div class="hero">
       <div class="wordmark">EXPOOPS</div>
       <h1>{{ t('home.title') }}</h1>
