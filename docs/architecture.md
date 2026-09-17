@@ -40,6 +40,7 @@ npm test                     # 전체 테스트 (api 47 + web 3)
 | POST | /api/scan/attendance | {publicId\|qr, mode} 출퇴근 스캔 |
 | PATCH | /api/attendance/:id | 기록 정정 (corrected_by/at 자동) |
 | GET | /api/attendance/summary | 출근·지각·미출근 + 기록 목록 |
+| GET | /api/board | 사람 단위 보드 — 통역사 상태(in/out/absent·지각) + 바이어 도착·매칭·호출 |
 | POST | /api/scan/buyer-arrive | 바이어 도착 → 매칭 조회 → Call(calling) 생성 |
 | POST | /api/scan/seller | 셀러 스캔 → 상담 초안 데이터 반환 |
 | GET | /api/calls, /api/calls/:id | 호출 목록/상세 |
