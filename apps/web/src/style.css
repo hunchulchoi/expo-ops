@@ -52,7 +52,7 @@ h2 { font-size: 17px; font-weight: 700; margin-top: 28px; }
 }
 .header-brand b { color: var(--accent); font-weight: 700; }
 .header-mark { width: 26px; height: 26px; }
-.header-nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+.header-nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; justify-content: center; }
 .nav-link {
   padding: 7px 12px;
   font-size: 13px;
