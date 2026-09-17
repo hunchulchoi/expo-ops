@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { api } from '../api.js';
 import { useSse } from '../useSse.js';
+import { t } from '../i18n.js';
 
 const interpreters = ref([]);
 const calls = ref([]);
@@ -28,7 +29,7 @@ async function answer(call) {
   info.value = '';
   try {
     await api.post(`/api/calls/${call.id}/answer`);
-    info.value = '응답했습니다.';
+    info.value = t('interpreter.answered');
     await load();
   } catch (e) {
     error.value = e.message;
@@ -49,7 +50,7 @@ async function cancel(call) {
   error.value = '';
   try {
     await api.post(`/api/calls/${call.id}/transition`, { to: 'cancelled' });
-    info.value = '호출이 취소되었습니다.';
+    info.value = t('interpreter.cancelled');
     await load();
   } catch (e) {
     error.value = e.message;
@@ -59,23 +60,23 @@ async function cancel(call) {
 
 <template>
   <main class="page">
-    <h1>통역사 응답 화면</h1>
+    <h1>{{ t('interpreter.title') }}</h1>
     <label class="field">
-      통역사 선택
+      {{ t('interpreter.select') }}
       <select v-model="selected">
-        <option value="">선택하세요</option>
+        <option value="">{{ t('interpreter.pick') }}</option>
         <option v-for="b in interpreters" :key="b.id" :value="b.id">{{ b.displayName }}</option>
       </select>
     </label>
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="info" class="ok">{{ info }}</p>
-    <div v-if="selected && !myCalls.length" class="muted">현재 호출이 없습니다.</div>
+    <div v-if="selected && !myCalls.length" class="muted">{{ t('interpreter.none') }}</div>
     <div v-for="c in myCalls" :key="c.id" class="result-card">
-      <div class="rc-title">바이어: {{ c.buyer?.displayName }} <span class="chip accent">{{ c.status }}</span></div>
+      <div class="rc-title">{{ t('interpreter.buyer') }}: {{ c.buyer?.displayName }} <span class="chip accent">{{ c.status }}</span></div>
       <div class="row-actions">
-        <button v-if="c.status === 'calling' || c.status === 'waiting'" @click="answer(c)">응답하기</button>
-        <button v-if="c.status === 'answered'" @click="startConsult(c)">상담 시작</button>
-        <button v-if="['waiting','calling','answered'].includes(c.status)" @click="cancel(c)">호출 취소</button>
+        <button v-if="c.status === 'calling' || c.status === 'waiting'" class="primary" @click="answer(c)">{{ t('interpreter.answer') }}</button>
+        <button v-if="c.status === 'answered'" class="primary" @click="startConsult(c)">{{ t('interpreter.startConsult') }}</button>
+        <button v-if="['waiting','calling','answered'].includes(c.status)" class="danger" @click="cancel(c)">{{ t('interpreter.cancel') }}</button>
       </div>
     </div>
   </main>

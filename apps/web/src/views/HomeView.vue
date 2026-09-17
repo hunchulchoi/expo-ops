@@ -1,11 +1,13 @@
 <script setup>
+import { t } from '../i18n.js';
+
 const roles = [
-  { to: '/desk', label: '접수 데스크', desc: '통역사 출퇴근 · 바이어 도착 스캔', icon: 'scan' },
-  { to: '/ops', label: '운영 본부', desc: '출결 현황판 · 기록 정정 · 호출 관리', icon: 'grid' },
-  { to: '/monitor', label: '호출 모니터', desc: '현장 대형 화면 — 호출 상태 실시간 표시', icon: 'screen' },
-  { to: '/interpreter', label: '통역사', desc: '호출 확인 · 응답 · 상담 시작', icon: 'headset' },
-  { to: '/consult', label: '상담 운영자', desc: '셀러 QR 스캔 → 상담 초안 자동 입력', icon: 'note' },
-  { to: '/admin/badges', label: '명찰 관리', desc: 'QR 발급 · 인쇄', icon: 'badge' },
+  { to: '/desk', key: 'desk', icon: 'scan' },
+  { to: '/ops', key: 'ops', icon: 'grid' },
+  { to: '/monitor', key: 'monitor', icon: 'screen' },
+  { to: '/interpreter', key: 'interpreter', icon: 'headset' },
+  { to: '/consult', key: 'consult', icon: 'note' },
+  { to: '/admin/badges', key: 'badges', icon: 'badge' },
 ];
 const ICONS = {
   scan: 'M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10',
@@ -21,8 +23,8 @@ const ICONS = {
   <main class="page">
     <div class="hero">
       <div class="wordmark">EXPOOPS</div>
-      <h1>수출상담회 현장운영</h1>
-      <p>QR 출퇴근 · 바이어 영접 · 통역사 호출 · 상담 초안 — 행사 당일 흐름을 한 화면에서.</p>
+      <h1>{{ t('home.title') }}</h1>
+      <p>{{ t('home.hero') }}</p>
     </div>
     <div class="role-grid">
       <router-link v-for="r in roles" :key="r.to" :to="r.to" class="role-card">
@@ -32,8 +34,8 @@ const ICONS = {
           </svg>
         </div>
         <div>
-          <strong>{{ r.label }}</strong>
-          <span>{{ r.desc }}</span>
+          <strong>{{ t(`home.roles.${r.key}[0]`) }}</strong>
+          <span>{{ t(`home.roles.${r.key}[1]`) }}</span>
         </div>
       </router-link>
     </div>

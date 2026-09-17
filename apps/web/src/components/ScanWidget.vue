@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onBeforeUnmount } from 'vue';
 import { Html5Qrcode } from 'html5-qrcode';
+import { t } from '../i18n.js';
 
 const emit = defineEmits(['scan']);
 const manualId = ref('');
@@ -37,7 +38,7 @@ async function toggleCamera() {
     );
     cameraOn.value = true;
   } catch {
-    cameraError.value = '카메라를 열 수 없습니다. 테스트 ID 입력을 사용하세요.';
+    cameraError.value = t('scan.cameraError');
   }
 }
 
@@ -58,13 +59,13 @@ onBeforeUnmount(stopCamera);
     <div class="scan-manual">
       <input
         v-model="manualId"
-        placeholder="테스트용 명찰 ID 입력 (publicId 또는 QR JSON)"
+        :placeholder="t('scan.placeholder')"
         @keyup.enter="submitManual"
       />
-      <button @click="submitManual">스캔 처리</button>
+      <button @click="submitManual">{{ t('scan.submit') }}</button>
     </div>
     <button class="camera-toggle" @click="toggleCamera">
-      {{ cameraOn ? '카메라 끄기' : '카메라 스캔 켜기' }}
+      {{ cameraOn ? t('scan.cameraOff') : t('scan.cameraOn') }}
     </button>
     <p v-if="cameraError" class="error">{{ cameraError }}</p>
     <div :id="readerId" v-show="cameraOn" class="qr-reader"></div>

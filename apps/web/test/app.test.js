@@ -19,6 +19,7 @@ vi.mock('../src/api.js', () => ({
   },
 }));
 import { api, ApiFail } from '../src/api.js';
+import { t, setLocale, locale } from '../src/i18n.js';
 
 describe('routes', () => {
   it('provides all role routes', () => {
@@ -33,6 +34,28 @@ describe('SampleBanner', () => {
   it('shows sample-data notice', () => {
     const w = mount(SampleBanner, { global: { stubs: { RouterLink: true } } });
     expect(w.text()).toContain('샘플');
+  });
+});
+
+describe('i18n', () => {
+  it('switches ko/en/ja/zh and falls back to ko', () => {
+    setLocale('ko');
+    expect(t('desk.title')).toBe('접수 데스크');
+    setLocale('en');
+    expect(t('desk.title')).toBe('Reception Desk');
+    setLocale('ja');
+    expect(t('desk.title')).toBe('受付デスク');
+    setLocale('zh');
+    expect(t('desk.title')).toBe('接待台');
+    expect(t('nonexistent.key')).toBe('nonexistent.key');
+    setLocale('ko');
+  });
+
+  it('banner re-renders in English', async () => {
+    setLocale('en');
+    const w = mount(SampleBanner, { global: { stubs: { RouterLink: true } } });
+    expect(w.text()).toContain('Demo');
+    setLocale('ko');
   });
 });
 

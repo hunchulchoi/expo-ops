@@ -40,6 +40,9 @@ h2 { font-size: 17px; font-weight: 700; margin-top: 28px; }
 }
 .sample-banner a { color: var(--muted); font-size: 12px; text-decoration: none; }
 .sample-banner a:hover { color: var(--text); }
+.banner-right { display: flex; align-items: center; gap: 12px; }
+.locale-select { padding: 2px 6px; font-size: 12px; border-radius: 6px; background: transparent; color: var(--muted); }
+.locale-select option { background: var(--card); color: var(--text); }
 
 .page { max-width: 960px; margin: 0 auto; padding: 28px 20px; }
 .sub, .muted { color: var(--muted); }

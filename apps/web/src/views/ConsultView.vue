@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import ScanWidget from '../components/ScanWidget.vue';
 import { api } from '../api.js';
+import { t } from '../i18n.js';
 
 const draft = ref(null);
 const error = ref('');
@@ -38,7 +39,7 @@ async function save() {
         memo: draft.value.memo,
       },
     });
-    saved.value = '저장되었습니다.';
+    saved.value = t('consult.saved');
   } catch (e) {
     error.value = e.message;
   }
@@ -47,17 +48,17 @@ async function save() {
 
 <template>
   <main class="page">
-    <h1>상담 초안 — 셀러 QR 스캔</h1>
+    <h1>{{ t('consult.title') }}</h1>
     <ScanWidget @scan="onScan" />
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="saved" class="ok">{{ saved }}</p>
     <form v-if="draft" class="draft-form" @submit.prevent="save">
-      <label>셀러 <input v-model="draft.sellerName" /></label>
-      <label>바이어 <input v-model="draft.buyerName" /></label>
-      <label>통역사 <input v-model="draft.interpreterName" /></label>
-      <label>호출 상태 <input v-model="draft.callStatus" readonly /></label>
-      <label>상담 메모 <textarea v-model="draft.memo"></textarea></label>
-      <button type="submit">저장</button>
+      <label>{{ t('consult.seller') }} <input v-model="draft.sellerName" /></label>
+      <label>{{ t('consult.buyer') }} <input v-model="draft.buyerName" /></label>
+      <label>{{ t('consult.interpreter') }} <input v-model="draft.interpreterName" /></label>
+      <label>{{ t('consult.callStatus') }} <input v-model="draft.callStatus" readonly /></label>
+      <label>{{ t('consult.memo') }} <textarea v-model="draft.memo"></textarea></label>
+      <button type="submit">{{ t('consult.save') }}</button>
     </form>
   </main>
 </template>

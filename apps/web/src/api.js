@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 export class ApiFail extends Error {
   constructor(status, code, message) {
     super(message);
@@ -15,7 +17,9 @@ async function call(method, path, body) {
   const json = await res.json().catch(() => null);
   if (!res.ok) {
     const e = json?.error ?? {};
-    throw new ApiFail(res.status, e.code ?? 'UNKNOWN', e.message ?? '알 수 없는 오류입니다.');
+    const code = e.code ?? 'UNKNOWN';
+    const localized = t(`errors.${code}`);
+    throw new ApiFail(res.status, code, localized === `errors.${code}` ? (e.message ?? t('errors.UNKNOWN')) : localized);
   }
   return json;
 }
