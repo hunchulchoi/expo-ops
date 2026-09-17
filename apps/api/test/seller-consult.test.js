@@ -36,6 +36,24 @@ describe('seller scan', () => {
     expect(res.json.error.code).toBe('CONSULT_NOT_STARTED');
   });
 
+  it('seller with multiple matches → draft from the consulting call match', async () => {
+    const { app, badges, matches } = makeTestApp();
+    // 셀러A: Alpha(매칭1, 콜 없음) + Zeta(매칭2) — Zeta 쪽만 consulting
+    const seller = sellerOf(badges, matches);
+    const zeta = matches.find((m) => m.seller_badge_id === seller.id && m.id !== matches[0].id);
+    expect(zeta).toBeTruthy();
+    const interp = badges.find((b) => b.id === zeta.interpreter_badge_id);
+    await post(app, '/api/scan/attendance', { publicId: interp.public_id, mode: 'check_in' });
+    const buyer = badges.find((b) => b.id === zeta.buyer_badge_id);
+    const arr = await post(app, '/api/scan/buyer-arrive', { publicId: buyer.public_id });
+    await post(app, `/api/calls/${arr.json.call.id}/answer`);
+    await post(app, `/api/calls/${arr.json.call.id}/transition`, { to: 'consulting' });
+    const res = await post(app, '/api/scan/seller', { publicId: seller.public_id });
+    expect(res.status).toBe(200);
+    expect(res.json.draft.callId).toBe(arr.json.call.id);
+    expect(res.json.draft.buyer.displayName).toBe(buyer.display_name);
+  });
+
   it('seller without match → MATCH_NOT_FOUND', async () => {
     const { app, badges, matches } = makeTestApp();
     const seller = badges.find((b) => b.role === 'seller' && !matches.some((m) => m.seller_badge_id === b.id));

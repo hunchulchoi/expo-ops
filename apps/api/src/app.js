@@ -298,7 +298,9 @@ export function createApp(db) {
           arrived: !!last,
           arrivedAt: last?.scanned_at ?? null,
           match: match ? { id: match.id, slotLabel: match.slot_label, interpreter: badgeName(match.interpreter_badge_id), seller: badgeName(match.seller_badge_id) } : null,
-          call: call ? { id: call.id, status: call.status, createdAt: call.created_at, updatedAt: call.updated_at } : null,
+          call: call
+            ? { id: call.id, status: call.status, createdAt: call.created_at, updatedAt: call.updated_at, answeredAt: call.answered_at }
+            : null,
         };
       });
     res.json({ interpreters, buyers });

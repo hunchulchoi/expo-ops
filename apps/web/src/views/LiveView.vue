@@ -28,21 +28,25 @@ const { connected, mode: sseMode } = useSse({ 'attendance.updated': load, 'call.
 // --- 타임라인: 출결 + 바이어 도착 + 호출 전이를 시간순으로 ---
 const timeline = computed(() => {
   const ev = [];
+  let seq = 0;
+  const push = (at, kind, label, late = false) => ev.push({ at, kind, label, late, seq: seq++ });
   for (const p of board.value?.interpreters ?? []) {
-    if (p.arrivedAt) ev.push({ at: p.arrivedAt, kind: 'arrive', label: `${p.badge.displayName} ${t('live.ev.arrived')}`, late: p.isLate });
-    if (p.leftAt) ev.push({ at: p.leftAt, kind: 'out', label: `${p.badge.displayName} ${t('live.ev.out')}` });
+    if (p.arrivedAt) push(p.arrivedAt, 'arrive', `${p.badge.displayName} ${t('live.ev.arrived')}`, p.isLate);
+    if (p.leftAt) push(p.leftAt, 'out', `${p.badge.displayName} ${t('live.ev.out')}`);
   }
   for (const b of board.value?.buyers ?? []) {
-    if (b.arrivedAt) ev.push({ at: b.arrivedAt, kind: 'arrive', label: `${b.badge.displayName} ${t('live.ev.arrived')}` });
-    if (b.call) {
-      const interp = b.match?.interpreter?.displayName;
-      ev.push({ at: b.call.createdAt, kind: 'call', label: `${b.badge.displayName} → ${interp ?? '-'} ${t('live.ev.called')}` });
-      if (b.call.status !== 'calling' && b.call.updatedAt !== b.call.createdAt) {
-        ev.push({ at: b.call.updatedAt, kind: b.call.status, label: `${b.badge.displayName} ${tx(`ops.callStatus.${b.call.status}`, b.call.status)}` });
-      }
-    }
+    const name = b.badge.displayName;
+    const interp = b.match?.interpreter?.displayName ?? '-';
+    if (b.arrivedAt) push(b.arrivedAt, 'arrive', `${name} ${t('live.ev.arrived')}`);
+    const c = b.call;
+    if (!c) continue;
+    const statusLabel = tx(`ops.callStatus.${c.status}`, c.status);
+    if (c.status === 'waiting') push(c.createdAt, 'waiting', `${name} ${statusLabel}`);
+    else push(c.createdAt, 'call', `${name} → ${interp} ${t('live.ev.called')}`);
+    if (c.answeredAt) push(c.answeredAt, 'answered', `${name} · ${interp} ${t('live.ev.answered')}`);
+    if (!['waiting', 'calling', 'answered'].includes(c.status)) push(c.updatedAt, c.status, `${name} ${statusLabel}`);
   }
-  return ev.filter((e) => e.at).sort((a, b) => (a.at < b.at ? 1 : -1));
+  return ev.filter((e) => e.at).sort((a, b) => (a.at === b.at ? b.seq - a.seq : a.at < b.at ? 1 : -1));
 });
 
 // --- 바이어 도착 큐 ---

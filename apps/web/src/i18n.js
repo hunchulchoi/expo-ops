@@ -48,7 +48,6 @@ export const MESSAGES = {
       cameraError: '카메라를 열 수 없습니다. 테스트 ID 입력을 사용하세요.',
     },
     desk: {
-      title: '접수 데스크',
       modes: { check_in: '통역사 출근', check_out: '통역사 퇴근', buyer: '바이어 도착', seller: '셀러 상담' },
       checkin: '출근 처리', checkout: '퇴근 처리', late: '지각',
       buyerDone: '바이어 도착 — 호출 생성', calling: '호출 중',
@@ -75,11 +74,10 @@ export const MESSAGES = {
     },
     live: {
       title: '현장 화면', timeline: '타임라인', buyerArrivals: '바이어 도착',
-      ev: { arrived: '도착', called: '호출', out: '퇴근' },
+      ev: { arrived: '도착', called: '호출', answered: '응답', out: '퇴근' },
     },
     board: {
-      title: '현장 사람 보드', interpreters: '통역사', buyers: '바이어 도착 큐',
-      cols: { expected: '예정', arrived: '도착', late: '지각', out: '퇴근' },
+      interpreters: '통역사', buyers: '바이어 도착 큐',
       waiting: '도착 대기', arrivedMark: '도착',
       noMatch: '매칭 없음 — 운영 본부에서 매칭 등록 필요',
       noInterp: '통역사 미지정 — 매칭 정보 확인 필요',
@@ -87,22 +85,15 @@ export const MESSAGES = {
       empty: '없음',
     },
     ops: {
-      title: '운영 본부 — 출결 현황',
       live: 'LIVE', polling: '폴링', connecting: '연결 중',
-      stats: { checkedIn: '출근', late: '지각', checkedOut: '퇴근', absent: '미출근', total: '통역사 전체' },
-      cols: { name: '이름', kind: '구분', time: '스캔 시각', status: '상태', corrected: '정정' },
-      checkin: '출근', checkout: '퇴근', late: '지각', ok: '정상', corrected: '정정됨', edit: '정정',
+      stats: { checkedIn: '출근', late: '지각', checkedOut: '퇴근', absent: '미출근' },
+      cols: { name: '이름', time: '스캔 시각', status: '상태', corrected: '정정' },
+      checkin: '출근', checkout: '퇴근', late: '지각', corrected: '정정됨', edit: '정정',
       callsTitle: '호출 관리', noCalls: '호출이 없습니다.',
       callCols: { buyer: '바이어', interpreter: '통역사', slot: '슬롯', status: '상태' },
       cancel: '취소', callCancelled: '호출이 취소되었습니다.', recordFixed: '기록이 정정되었습니다.',
       editTitle: '기록 정정', scanTime: '스캔 시각', memo: '메모', save: '저장',
       callStatus: { waiting: '대기', calling: '호출 중', answered: '응답함', consulting: '상담 중', cancelled: '취소', done: '완료' },
-    },
-    monitor: {
-      title: '호출 현황', empty: '대기 중인 호출이 없습니다.',
-      live: 'LIVE', connecting: '연결 중',
-      buyer: '바이어', interpreter: '통역사', seller: '셀러',
-      status: { waiting: '대기', calling: '호출 중', answered: '응답함', consulting: '상담 중', cancelled: '취소됨', done: '완료' },
     },
     interpreter: {
       title: '통역사 응답 화면', select: '통역사 선택', pick: '선택하세요',
@@ -110,7 +101,6 @@ export const MESSAGES = {
       answer: '응답하기', answered: '응답했습니다.', startConsult: '상담 시작', cancel: '호출 취소', cancelled: '호출이 취소되었습니다.',
     },
     consult: {
-      title: '상담 초안 — 셀러 QR 스캔',
       seller: '셀러', buyer: '바이어', interpreter: '통역사', callStatus: '호출 상태', memo: '상담 메모',
       save: '저장', saved: '저장되었습니다.',
     },
@@ -153,7 +143,6 @@ export const MESSAGES = {
       cameraError: 'Camera unavailable. Use test ID input.',
     },
     desk: {
-      title: 'Reception Desk',
       modes: { check_in: 'Interpreter check-in', check_out: 'Interpreter check-out', buyer: 'Buyer arrival', seller: 'Seller consult' },
       checkin: 'Checked in', checkout: 'Checked out', late: 'Late',
       buyerDone: 'Buyer arrived — call created', calling: 'Calling',
@@ -180,11 +169,10 @@ export const MESSAGES = {
     },
     live: {
       title: 'Live Floor', timeline: 'Timeline', buyerArrivals: 'Buyer arrivals',
-      ev: { arrived: 'arrived', called: 'called', out: 'checked out' },
+      ev: { arrived: 'arrived', called: 'called', answered: 'answered', out: 'checked out' },
     },
     board: {
-      title: 'People Board', interpreters: 'Interpreters', buyers: 'Buyer Arrival Queue',
-      cols: { expected: 'Expected', arrived: 'Arrived', late: 'Late', out: 'Out' },
+      interpreters: 'Interpreters', buyers: 'Buyer Arrival Queue',
       waiting: 'Waiting', arrivedMark: 'Arrived',
       noMatch: 'No match — register match in Ops HQ',
       noInterp: 'No interpreter assigned — check match info',
@@ -192,22 +180,15 @@ export const MESSAGES = {
       empty: 'None',
     },
     ops: {
-      title: 'Ops HQ — Attendance',
       live: 'LIVE', polling: 'Polling', connecting: 'Connecting',
-      stats: { checkedIn: 'Checked in', late: 'Late', checkedOut: 'Checked out', absent: 'Absent', total: 'Interpreters' },
-      cols: { name: 'Name', kind: 'Type', time: 'Scanned at', status: 'Status', corrected: 'Corrected' },
-      checkin: 'In', checkout: 'Out', late: 'Late', ok: 'On time', corrected: 'Corrected', edit: 'Edit',
+      stats: { checkedIn: 'Checked in', late: 'Late', checkedOut: 'Checked out', absent: 'Absent' },
+      cols: { name: 'Name', time: 'Scanned at', status: 'Status', corrected: 'Corrected' },
+      checkin: 'In', checkout: 'Out', late: 'Late', corrected: 'Corrected', edit: 'Edit',
       callsTitle: 'Call control', noCalls: 'No calls.',
       callCols: { buyer: 'Buyer', interpreter: 'Interpreter', slot: 'Slot', status: 'Status' },
       cancel: 'Cancel', callCancelled: 'Call cancelled.', recordFixed: 'Record corrected.',
       editTitle: 'Correct record', scanTime: 'Scanned at', memo: 'Note', save: 'Save',
       callStatus: { waiting: 'Waiting', calling: 'Calling', answered: 'Answered', consulting: 'Consulting', cancelled: 'Cancelled', done: 'Done' },
-    },
-    monitor: {
-      title: 'Call Status', empty: 'No pending calls.',
-      live: 'LIVE', connecting: 'Connecting',
-      buyer: 'Buyer', interpreter: 'Interpreter', seller: 'Seller',
-      status: { waiting: 'Waiting', calling: 'Calling', answered: 'Answered', consulting: 'Consulting', cancelled: 'Cancelled', done: 'Done' },
     },
     interpreter: {
       title: 'Interpreter response', select: 'Select interpreter', pick: 'Choose one',
@@ -215,7 +196,6 @@ export const MESSAGES = {
       answer: 'Answer', answered: 'Answered.', startConsult: 'Start consult', cancel: 'Cancel call', cancelled: 'Call cancelled.',
     },
     consult: {
-      title: 'Consult draft — Seller QR scan',
       seller: 'Seller', buyer: 'Buyer', interpreter: 'Interpreter', callStatus: 'Call status', memo: 'Consult memo',
       save: 'Save', saved: 'Saved.',
     },
@@ -258,7 +238,6 @@ export const MESSAGES = {
       cameraError: 'カメラを開けません。テストID入力をご利用ください。',
     },
     desk: {
-      title: '受付デスク',
       modes: { check_in: '通訳 出勤', check_out: '通訳 退勤', buyer: 'バイヤー到着', seller: 'セラー商談' },
       checkin: '出勤処理', checkout: '退勤処理', late: '遅刻',
       buyerDone: 'バイヤー到着 — 呼出生成', calling: '呼出中',
@@ -285,11 +264,10 @@ export const MESSAGES = {
     },
     live: {
       title: '現場画面', timeline: 'タイムライン', buyerArrivals: 'バイヤー到着',
-      ev: { arrived: '到着', called: '呼出', out: '退勤' },
+      ev: { arrived: '到着', called: '呼出', answered: '応答', out: '退勤' },
     },
     board: {
-      title: '現場人員ボード', interpreters: '通訳', buyers: 'バイヤー到着キュー',
-      cols: { expected: '予定', arrived: '到着', late: '遅刻', out: '退勤' },
+      interpreters: '通訳', buyers: 'バイヤー到着キュー',
       waiting: '到着待ち', arrivedMark: '到着',
       noMatch: 'マッチングなし — 運営本部で登録が必要',
       noInterp: '通訳 未割当 — マッチング情報の確認が必要',
@@ -297,22 +275,15 @@ export const MESSAGES = {
       empty: 'なし',
     },
     ops: {
-      title: '運営本部 — 出欠状況',
       live: 'LIVE', polling: 'ポーリング', connecting: '接続中',
-      stats: { checkedIn: '出勤', late: '遅刻', checkedOut: '退勤', absent: '未出勤', total: '通訳 全体' },
-      cols: { name: '名前', kind: '区分', time: 'スキャン時刻', status: '状態', corrected: '修正' },
-      checkin: '出勤', checkout: '退勤', late: '遅刻', ok: '正常', corrected: '修正済み', edit: '修正',
+      stats: { checkedIn: '出勤', late: '遅刻', checkedOut: '退勤', absent: '未出勤' },
+      cols: { name: '名前', time: 'スキャン時刻', status: '状態', corrected: '修正' },
+      checkin: '出勤', checkout: '退勤', late: '遅刻', corrected: '修正済み', edit: '修正',
       callsTitle: '呼出管理', noCalls: '呼出はありません。',
       callCols: { buyer: 'バイヤー', interpreter: '通訳', slot: 'スロット', status: '状態' },
       cancel: 'キャンセル', callCancelled: '呼出をキャンセルしました。', recordFixed: '記録を修正しました。',
       editTitle: '記録修正', scanTime: 'スキャン時刻', memo: 'メモ', save: '保存',
       callStatus: { waiting: '待機', calling: '呼出中', answered: '応答済み', consulting: '商談中', cancelled: 'キャンセル', done: '完了' },
-    },
-    monitor: {
-      title: '呼出状況', empty: '待機中の呼出はありません。',
-      live: 'LIVE', connecting: '接続中',
-      buyer: 'バイヤー', interpreter: '通訳', seller: 'セラー',
-      status: { waiting: '待機', calling: '呼出中', answered: '応答済み', consulting: '商談中', cancelled: 'キャンセル', done: '完了' },
     },
     interpreter: {
       title: '通訳 応答画面', select: '通訳を選択', pick: '選択してください',
@@ -320,7 +291,6 @@ export const MESSAGES = {
       answer: '応答する', answered: '応答しました。', startConsult: '商談開始', cancel: '呼出キャンセル', cancelled: '呼出をキャンセルしました。',
     },
     consult: {
-      title: '商談下書き — セラーQRスキャン',
       seller: 'セラー', buyer: 'バイヤー', interpreter: '通訳', callStatus: '呼出状態', memo: '商談メモ',
       save: '保存', saved: '保存しました。',
     },
@@ -363,7 +333,6 @@ export const MESSAGES = {
       cameraError: '无法打开摄像头。请使用测试ID输入。',
     },
     desk: {
-      title: '接待台',
       modes: { check_in: '口译签到', check_out: '口译签退', buyer: '买家到达', seller: '卖家洽谈' },
       checkin: '签到完成', checkout: '签退完成', late: '迟到',
       buyerDone: '买家到达 — 已生成呼叫', calling: '呼叫中',
@@ -390,11 +359,10 @@ export const MESSAGES = {
     },
     live: {
       title: '现场画面', timeline: '时间线', buyerArrivals: '买家到达',
-      ev: { arrived: '到达', called: '呼叫', out: '签退' },
+      ev: { arrived: '到达', called: '呼叫', answered: '应答', out: '签退' },
     },
     board: {
-      title: '现场人员看板', interpreters: '口译', buyers: '买家到达队列',
-      cols: { expected: '预计', arrived: '到达', late: '迟到', out: '签退' },
+      interpreters: '口译', buyers: '买家到达队列',
       waiting: '等待到达', arrivedMark: '到达',
       noMatch: '无匹配 — 需在运营本部登记',
       noInterp: '未分配口译 — 需确认匹配信息',
@@ -402,22 +370,15 @@ export const MESSAGES = {
       empty: '无',
     },
     ops: {
-      title: '运营本部 — 考勤看板',
       live: 'LIVE', polling: '轮询', connecting: '连接中',
-      stats: { checkedIn: '已签到', late: '迟到', checkedOut: '已签退', absent: '未签到', total: '口译总数' },
-      cols: { name: '姓名', kind: '类型', time: '扫描时间', status: '状态', corrected: '修正' },
-      checkin: '签到', checkout: '签退', late: '迟到', ok: '正常', corrected: '已修正', edit: '修正',
+      stats: { checkedIn: '已签到', late: '迟到', checkedOut: '已签退', absent: '未签到' },
+      cols: { name: '姓名', time: '扫描时间', status: '状态', corrected: '修正' },
+      checkin: '签到', checkout: '签退', late: '迟到', corrected: '已修正', edit: '修正',
       callsTitle: '呼叫管理', noCalls: '暂无呼叫。',
       callCols: { buyer: '买家', interpreter: '口译', slot: '展位', status: '状态' },
       cancel: '取消', callCancelled: '呼叫已取消。', recordFixed: '记录已修正。',
       editTitle: '修正记录', scanTime: '扫描时间', memo: '备注', save: '保存',
       callStatus: { waiting: '等待', calling: '呼叫中', answered: '已应答', consulting: '洽谈中', cancelled: '已取消', done: '完成' },
-    },
-    monitor: {
-      title: '呼叫状态', empty: '暂无待处理呼叫。',
-      live: 'LIVE', connecting: '连接中',
-      buyer: '买家', interpreter: '口译', seller: '卖家',
-      status: { waiting: '等待', calling: '呼叫中', answered: '已应答', consulting: '洽谈中', cancelled: '已取消', done: '完成' },
     },
     interpreter: {
       title: '口译应答界面', select: '选择口译员', pick: '请选择',
@@ -425,7 +386,6 @@ export const MESSAGES = {
       answer: '应答', answered: '已应答。', startConsult: '开始洽谈', cancel: '取消呼叫', cancelled: '呼叫已取消。',
     },
     consult: {
-      title: '洽谈草稿 — 卖家QR扫描',
       seller: '卖家', buyer: '买家', interpreter: '口译', callStatus: '呼叫状态', memo: '洽谈备注',
       save: '保存', saved: '已保存。',
     },

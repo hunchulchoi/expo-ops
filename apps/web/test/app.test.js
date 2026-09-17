@@ -11,6 +11,12 @@ import LiveView from '../src/views/LiveView.vue';
 import HomeView from '../src/views/HomeView.vue';
 import DataTable from '../src/components/DataTable.vue';
 
+const { mockRouteQuery } = vi.hoisted(() => ({ mockRouteQuery: { value: {} } }));
+vi.mock('vue-router', async (orig) => ({
+  ...(await orig()),
+  useRoute: () => ({ query: mockRouteQuery.value }),
+}));
+
 vi.mock('../src/useSse.js', async () => {
   const { ref } = await import('vue');
   return { useSse: () => ({ connected: ref(true), mode: ref('sse') }) };
@@ -42,10 +48,21 @@ describe('routes', () => {
   it('redirects pre-merge routes to merged views', () => {
     const redir = Object.fromEntries(routes.filter((r) => r.redirect).map((r) => [r.path, r.redirect]));
     expect(redir['/desk']).toBe('/scan');
-    expect(redir['/consult']).toBe('/scan');
+    expect(redir['/consult'].path).toBe('/scan');
+    expect(redir['/consult'].query.mode).toBe('seller');
     expect(redir['/board']).toBe('/live');
     expect(redir['/ops']).toBe('/live');
     expect(redir['/monitor']).toBe('/live');
+  });
+
+  it('resolves /consult to /scan with seller mode via real router', async () => {
+    const { createRouter, createMemoryHistory } = await import('vue-router');
+    const r = createRouter({ history: createMemoryHistory(), routes });
+    await r.push('/consult');
+    expect(r.currentRoute.value.path).toBe('/scan');
+    expect(r.currentRoute.value.query.mode).toBe('seller');
+    await r.push('/ops');
+    expect(r.currentRoute.value.path).toBe('/live');
   });
 });
 
@@ -78,13 +95,13 @@ describe('AppHeader', () => {
 describe('i18n', () => {
   it('switches ko/en/ja/zh and falls back to ko', () => {
     setLocale('ko');
-    expect(t('desk.title')).toBe('접수 데스크');
+    expect(t('live.title')).toBe('현장 화면');
     setLocale('en');
-    expect(t('desk.title')).toBe('Reception Desk');
+    expect(t('live.title')).toBe('Live Floor');
     setLocale('ja');
-    expect(t('desk.title')).toBe('受付デスク');
+    expect(t('live.title')).toBe('現場画面');
     setLocale('zh');
-    expect(t('desk.title')).toBe('接待台');
+    expect(t('live.title')).toBe('现场画面');
     expect(t('nonexistent.key')).toBe('nonexistent.key');
     setLocale('ko');
   });
@@ -212,6 +229,16 @@ describe('ScanView', () => {
     expect(w.text()).toContain('Buyer Alpha');
   });
 
+  it('initial mode follows ?mode= query (legacy /consult link)', async () => {
+    mockRouteQuery.value = { mode: 'seller' };
+    const w = mountScan();
+    expect(w.find('.mode-tabs .active').text()).toContain('셀러');
+    mockRouteQuery.value = { mode: 'bogus' };
+    const w2 = mountScan();
+    expect(w2.find('.mode-tabs .active').text()).toContain('출근');
+    mockRouteQuery.value = {};
+  });
+
   it('shows mode guide line that follows the selected mode', async () => {
     const w = mountScan();
     expect(w.find('.guide-line').text()).toContain('출근');
@@ -278,7 +305,9 @@ describe('LiveView', () => {
       { badge: { id: 'b2', displayName: 'Buyer None' }, arrived: false, match: null },
       { badge: { id: 'b3', displayName: 'Buyer NoInterp' }, arrived: false, match: { interpreter: null, slotLabel: 'SLOT 3' } },
       { badge: { id: 'b4', displayName: 'Buyer In' }, arrived: true, arrivedAt: '2026-10-29T09:30:00+09:00', match: { interpreter: { id: 'i1', displayName: '김통역' }, slotLabel: 'SLOT 2' }, call: { id: 'c1', status: 'calling', createdAt: '2026-10-29T09:30:00+09:00', updatedAt: '2026-10-29T09:30:00+09:00' } },
-      { badge: { id: 'b5', displayName: 'Buyer Done' }, arrived: true, arrivedAt: '2026-10-29T09:10:00+09:00', match: { interpreter: { id: 'i1', displayName: '김통역' }, slotLabel: 'SLOT 4' }, call: { id: 'c2', status: 'consulting', createdAt: '2026-10-29T09:10:00+09:00', updatedAt: '2026-10-29T09:20:00+09:00' } },
+      { badge: { id: 'b5', displayName: 'Buyer Done' }, arrived: true, arrivedAt: '2026-10-29T09:10:00+09:00', match: { interpreter: { id: 'i1', displayName: '김통역' }, slotLabel: 'SLOT 4' }, call: { id: 'c2', status: 'consulting', createdAt: '2026-10-29T09:10:00+09:00', answeredAt: '2026-10-29T09:15:00+09:00', updatedAt: '2026-10-29T09:20:00+09:00' } },
+      { badge: { id: 'b6', displayName: 'Buyer Hold' }, arrived: true, arrivedAt: '2026-10-29T09:25:00+09:00', match: { interpreter: { id: 'i4', displayName: '최통역' }, slotLabel: 'SLOT 5' }, call: { id: 'c3', status: 'waiting', createdAt: '2026-10-29T09:25:00+09:00', updatedAt: '2026-10-29T09:25:00+09:00' } },
+      { badge: { id: 'b7', displayName: 'Buyer Fast' }, arrived: true, arrivedAt: '2026-10-29T09:05:00+09:00', match: { interpreter: { id: 'i1', displayName: '김통역' }, slotLabel: 'SLOT 6' }, call: { id: 'c4', status: 'consulting', createdAt: '2026-10-29T09:40:00+09:00', answeredAt: '2026-10-29T09:40:00+09:00', updatedAt: '2026-10-29T09:40:00+09:00' } },
     ],
   };
   const CALLS = [
@@ -302,9 +331,21 @@ describe('LiveView', () => {
     expect(tl).toContain('이통역 퇴근');
     expect(tl).toContain('Buyer In → 김통역 호출');
     expect(tl).toContain('상담 중');
+    // 중간 상태: 응답 이벤트도 노출
+    expect(tl).toContain('Buyer Done · 김통역 응답');
+    // waiting 호출은 '호출'이 아니라 상태 이벤트만
+    expect(tl).toContain('Buyer Hold 대기');
+    expect(tl).not.toContain('Buyer Hold → 최통역 호출');
+    // updatedAt === createdAt 인 진행중 콜도 상태 이벤트를 누락하지 않음
+    expect(tl).toContain('Buyer Fast 상담 중');
     // 최신 이벤트가 위로
     const items = w.findAll('.timeline li .tl-label').map((x) => x.text());
     expect(items[0]).toContain('이통역 퇴근');
+    // 같은 시각 이벤트는 늦게 발생한 것(상태 전이)이 위로
+    const fastIdx = items.findIndex((x) => x.includes('Buyer Fast'));
+    expect(items[fastIdx]).toContain('상담 중');
+    expect(items[fastIdx + 1]).toContain('응답');
+    expect(items[fastIdx + 2]).toContain('호출');
     // 이름 출결 목록 (#49)
     expect(w.find('table').text()).toContain('최통역');
   });

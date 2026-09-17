@@ -7,8 +7,8 @@ const PORT = process.env.PORT ?? 3101;
 
 const db = openDb(DB_PATH);
 if (!db.prepare('SELECT 1 FROM events LIMIT 1').get()) {
-  seedSampleData(db);
-  console.log('seeded sample data');
+  seedSampleData(db, { live: true });
+  console.log('seeded sample data (live state)');
 }
 
 createApp(db).listen(PORT, () => console.log(`api on http://localhost:${PORT}`));

@@ -54,13 +54,13 @@ const LIVE = {
     [4, '10:20'],
     [5, '10:25'],
   ],
-  // [buyer idx, status, created HH:mm, updated HH:mm] — 상태 전구간 커버
+  // [buyer idx, status, created HH:mm, answered HH:mm|null, updated HH:mm] — 상태 전구간 커버
   calls: [
-    [0, 'consulting', '09:40', '09:50'],
-    [1, 'cancelled', '09:55', '10:05'], // 통역사 미출근 → 호출 취소된 케이스
-    [3, 'answered', '10:10', '10:15'],
-    [4, 'calling', '10:20', '10:20'],
-    [5, 'waiting', '10:25', '10:25'],
+    [0, 'consulting', '09:40', '09:45', '09:50'],
+    [1, 'cancelled', '09:55', null, '10:05'], // 통역사 미출근 → 호출 취소된 케이스
+    [3, 'answered', '10:10', '10:15', '10:15'],
+    [4, 'calling', '10:20', null, '10:20'],
+    [5, 'waiting', '10:25', null, '10:25'],
   ],
 };
 
@@ -136,11 +136,11 @@ function seedLiveState(db, { event, badges, matches }) {
     insAtt.run(randomUUID(), event.id, buyerAt(bi).id, 'check_in', at(hm), 0);
   }
   const insCall = db.prepare(
-    'INSERT INTO calls (id,event_id,match_id,buyer_badge_id,interpreter_badge_id,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)'
+    'INSERT INTO calls (id,event_id,match_id,buyer_badge_id,interpreter_badge_id,status,created_at,updated_at,answered_at) VALUES (?,?,?,?,?,?,?,?,?)'
   );
-  for (const [bi, status, cHm, uHm] of LIVE.calls) {
+  for (const [bi, status, cHm, aHm, uHm] of LIVE.calls) {
     const match = matches.find((m) => m.buyer_badge_id === buyerAt(bi).id);
-    insCall.run(randomUUID(), event.id, match.id, match.buyer_badge_id, match.interpreter_badge_id, status, at(cHm), at(uHm));
+    insCall.run(randomUUID(), event.id, match.id, match.buyer_badge_id, match.interpreter_badge_id, status, at(cHm), at(uHm), aHm ? at(aHm) : null);
   }
 }
 
