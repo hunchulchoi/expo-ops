@@ -8,6 +8,7 @@ import AppHeader from '../src/components/AppHeader.vue';
 import ScanWidget from '../src/components/ScanWidget.vue';
 import DeskView from '../src/views/DeskView.vue';
 import ConsultView from '../src/views/ConsultView.vue';
+import DataTable from '../src/components/DataTable.vue';
 
 vi.mock('../src/api.js', () => ({
   api: {
@@ -127,6 +128,31 @@ describe('i18n', () => {
     for (const code of ['en', 'ja', 'zh']) {
       expect(keys(MESSAGES[code]).sort()).toEqual(ko);
     }
+  });
+});
+
+describe('DataTable (TanStack)', () => {
+  it('renders header and rows from columns+data', () => {
+    const columns = [
+      { accessorKey: 'name', header: () => 'Name' },
+      { accessorKey: 'status', header: () => 'Status' },
+    ];
+    const data = [
+      { name: 'Kim', status: 'calling' },
+      { name: 'Lee', status: 'done' },
+    ];
+    const w = mount(DataTable, { props: { columns, data } });
+    expect(w.findAll('th')).toHaveLength(2);
+    expect(w.findAll('tbody tr')).toHaveLength(2);
+    expect(w.text()).toContain('Kim');
+    expect(w.text()).toContain('done');
+  });
+
+  it('re-renders when data changes', async () => {
+    const columns = [{ accessorKey: 'name', header: 'Name' }];
+    const w = mount(DataTable, { props: { columns, data: [{ name: 'A' }] } });
+    await w.setProps({ data: [{ name: 'A' }, { name: 'B' }] });
+    expect(w.findAll('tbody tr')).toHaveLength(2);
   });
 });
 

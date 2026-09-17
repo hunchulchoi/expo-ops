@@ -1,9 +1,10 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, h, onMounted } from 'vue';
 import { api } from '../api.js';
 import { useSse } from '../useSse.js';
 import { fmtClock } from '../fmt.js';
 import { t, tx } from '../i18n.js';
+import DataTable from '../components/DataTable.vue';
 
 const summary = ref(null);
 const calls = ref([]);
@@ -19,6 +20,37 @@ onMounted(load);
 const { connected, mode: sseMode } = useSse({ 'attendance.updated': load, 'call.updated': load }, load);
 
 const STATUS_CHIP = { waiting: '', calling: 'accent', answered: 'ok', consulting: 'ok', cancelled: 'danger', done: '' };
+const chip = (cls, label) => h('span', { class: `chip ${cls}` }, label);
+const btn = (label, onClick, cls = '') => h('button', { class: cls, onClick }, label);
+
+const attendanceCols = [
+  { accessorFn: (r) => r.badge?.displayName, header: () => t('ops.cols.name') },
+  { id: 'kind', cell: ({ row }) => t(row.original.type === 'check_in' ? 'ops.checkin' : 'ops.checkout'), header: () => t('ops.cols.kind') },
+  { accessorKey: 'scannedAt', header: () => t('ops.cols.time'), meta: { tdClass: 'mono' }, cell: ({ getValue }) => fmtClock(getValue()) },
+  {
+    id: 'status', header: () => t('ops.cols.status'),
+    cell: ({ row }) => chip(row.original.isLate ? 'danger' : 'ok', t(row.original.isLate ? 'ops.late' : 'ops.ok')),
+  },
+  { id: 'corrected', header: () => t('ops.cols.corrected'), cell: ({ row }) => (row.original.correctedAt ? t('ops.corrected') : '') },
+  { id: 'actions', header: '', cell: ({ row }) => btn(t('ops.edit'), () => openEdit(row.original)) },
+];
+
+const callCols = [
+  { accessorFn: (c) => c.buyer?.displayName, header: () => t('ops.callCols.buyer') },
+  { accessorFn: (c) => c.interpreter?.displayName, header: () => t('ops.callCols.interpreter') },
+  { accessorKey: 'slotLabel', header: () => t('ops.callCols.slot'), meta: { tdClass: 'mono' }, cell: ({ getValue }) => getValue() ?? '-' },
+  {
+    accessorKey: 'status', header: () => t('ops.callCols.status'),
+    cell: ({ getValue }) => chip(STATUS_CHIP[getValue()] ?? '', tx(`ops.callStatus.${getValue()}`, getValue())),
+  },
+  {
+    id: 'actions', header: '',
+    cell: ({ row }) =>
+      ['waiting', 'calling', 'answered'].includes(row.original.status)
+        ? btn(t('ops.cancel'), () => cancelCall(row.original), 'danger')
+        : '',
+  },
+];
 
 async function cancelCall(c) {
   try {
@@ -63,39 +95,10 @@ async function saveEdit() {
       <div class="stat"><b>{{ summary.total }}</b><span>{{ t('ops.stats.total') }}</span></div>
     </div>
     <p v-if="message" class="ok">{{ tx(message, message) }}</p>
-    <table v-if="summary" class="data-table">
-      <thead>
-        <tr><th>{{ t('ops.cols.name') }}</th><th>{{ t('ops.cols.kind') }}</th><th>{{ t('ops.cols.time') }}</th><th>{{ t('ops.cols.status') }}</th><th>{{ t('ops.cols.corrected') }}</th><th></th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="r in summary.records" :key="r.id">
-          <td>{{ r.badge?.displayName }}</td>
-          <td>{{ r.type === 'check_in' ? t('ops.checkin') : t('ops.checkout') }}</td>
-          <td class="mono">{{ fmtClock(r.scannedAt) }}</td>
-          <td><span class="chip" :class="r.isLate ? 'danger' : 'ok'">{{ r.isLate ? t('ops.late') : t('ops.ok') }}</span></td>
-          <td>{{ r.correctedAt ? t('ops.corrected') : '' }}</td>
-          <td><button @click="openEdit(r)">{{ t('ops.edit') }}</button></td>
-        </tr>
-      </tbody>
-    </table>
+    <DataTable v-if="summary" :data="summary.records" :columns="attendanceCols" />
 
     <h2>{{ t('ops.callsTitle') }}</h2>
-    <table v-if="calls.length" class="data-table">
-      <thead>
-        <tr><th>{{ t('ops.callCols.buyer') }}</th><th>{{ t('ops.callCols.interpreter') }}</th><th>{{ t('ops.callCols.slot') }}</th><th>{{ t('ops.callCols.status') }}</th><th></th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="c in calls" :key="c.id">
-          <td>{{ c.buyer?.displayName }}</td>
-          <td>{{ c.interpreter?.displayName }}</td>
-          <td class="mono">{{ c.slotLabel ?? '-' }}</td>
-          <td><span class="chip" :class="STATUS_CHIP[c.status]">{{ tx(`ops.callStatus.${c.status}`, c.status) }}</span></td>
-          <td>
-            <button v-if="['waiting','calling','answered'].includes(c.status)" class="danger" @click="cancelCall(c)">{{ t('ops.cancel') }}</button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <DataTable v-if="calls.length" :data="calls" :columns="callCols" />
     <p v-else class="muted">{{ t('ops.noCalls') }}</p>
 
     <div v-if="editing" class="modal" @click.self="editing = null">
