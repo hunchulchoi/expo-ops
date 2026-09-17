@@ -26,6 +26,44 @@ code { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
 h1 { font-size: 22px; font-weight: 700; }
 h2 { font-size: 17px; font-weight: 700; margin-top: 28px; }
 
+/* ---- 글로벌 헤더 ---- */
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 12px 24px;
+  background: rgba(11, 18, 32, 0.85);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--text);
+}
+.header-brand b { color: var(--accent); font-weight: 700; }
+.header-mark { width: 26px; height: 26px; }
+.header-nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+.nav-link {
+  padding: 7px 12px;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.nav-link:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+.nav-link.router-link-active { color: var(--accent); background: rgba(245, 158, 11, 0.1); }
+
 /* 샘플 고지 — 브랜드 가리지 않게 슬림 스트립 */
 .sample-banner {
   background: rgba(245, 158, 11, 0.08);
@@ -34,12 +72,8 @@ h2 { font-size: 17px; font-weight: 700; margin-top: 28px; }
   padding: 6px 20px;
   font-size: 12px;
   letter-spacing: 0.02em;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  text-align: center;
 }
-.sample-banner a { color: var(--muted); font-size: 12px; text-decoration: none; }
-.sample-banner a:hover { color: var(--text); }
 .banner-right { display: flex; align-items: center; gap: 12px; }
 .locale-select { padding: 2px 6px; font-size: 12px; border-radius: 6px; background: transparent; color: var(--muted); }
 .locale-select option { background: var(--card); color: var(--text); }

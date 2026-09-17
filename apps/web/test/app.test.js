@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { routes } from '../src/router.js';
 import SampleBanner from '../src/components/SampleBanner.vue';
+import AppHeader from '../src/components/AppHeader.vue';
 import ScanWidget from '../src/components/ScanWidget.vue';
 import DeskView from '../src/views/DeskView.vue';
 import ConsultView from '../src/views/ConsultView.vue';
@@ -39,6 +40,25 @@ describe('SampleBanner', () => {
   });
 });
 
+describe('AppHeader', () => {
+  it('renders brand, all role nav links and locale select', () => {
+    const w = mount(AppHeader, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+    for (const label of ['접수 데스크', '운영 본부', '호출 모니터', '통역사', '상담 운영자', '명찰 관리']) {
+      expect(w.text()).toContain(label);
+    }
+    const sel = w.find('select.locale-select');
+    expect(sel.exists()).toBe(true);
+    expect(sel.findAll('option')).toHaveLength(4);
+  });
+
+  it('nav labels follow locale', async () => {
+    const w = mount(AppHeader, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+    setLocale('en');
+    await w.vm.$nextTick();
+    expect(w.text()).toContain('Reception Desk');
+  });
+});
+
 describe('i18n', () => {
   it('switches ko/en/ja/zh and falls back to ko', () => {
     setLocale('ko');
@@ -54,11 +74,11 @@ describe('i18n', () => {
   });
 
   it('falls back to ko when active locale misses a key', () => {
-    const backup = MESSAGES.en.banner.home;
-    delete MESSAGES.en.banner.home;
+    const backup = MESSAGES.en.banner.demo;
+    delete MESSAGES.en.banner.demo;
     setLocale('en');
-    expect(t('banner.home')).toBe('역할 선택으로');
-    MESSAGES.en.banner.home = backup;
+    expect(t('banner.demo')).toBe('데모 — 모든 데이터는 샘플입니다');
+    MESSAGES.en.banner.demo = backup;
     setLocale('ko');
   });
 

@@ -26,7 +26,7 @@ export function setLocale(code) {
 
 export const MESSAGES = {
   ko: {
-    banner: { demo: '데모 — 모든 데이터는 샘플입니다', home: '역할 선택으로' },
+    banner: { demo: '데모 — 모든 데이터는 샘플입니다' },
     home: {
       title: '수출상담회 현장운영',
       hero: 'QR 출퇴근 · 바이어 영접 · 통역사 호출 · 상담 초안 — 행사 당일 흐름을 한 화면에서.',
@@ -99,7 +99,7 @@ export const MESSAGES = {
     },
   },
   en: {
-    banner: { demo: 'Demo — all data is sample', home: 'Role select' },
+    banner: { demo: 'Demo — all data is sample' },
     home: {
       title: 'Export Meeting On-site Ops',
       hero: 'QR check-in/out · Buyer reception · Interpreter call · Consult draft — the whole event-day flow in one place.',
@@ -172,7 +172,7 @@ export const MESSAGES = {
     },
   },
   ja: {
-    banner: { demo: 'デモ — すべてのデータはサンプルです', home: 'ロール選択へ' },
+    banner: { demo: 'デモ — すべてのデータはサンプルです' },
     home: {
       title: '輸出商談会 現場運営',
       hero: 'QR出退勤・バイヤーお出迎え・通訳呼出・商談下書き — 当日の流れを一画面で。',
@@ -245,7 +245,7 @@ export const MESSAGES = {
     },
   },
   zh: {
-    banner: { demo: '演示 — 所有数据均为示例', home: '返回角色选择' },
+    banner: { demo: '演示 — 所有数据均为示例' },
     home: {
       title: '出口洽谈会现场运营',
       hero: 'QR考勤 · 买家接待 · 口译呼叫 · 洽谈草稿 — 当天流程一屏搞定。',
