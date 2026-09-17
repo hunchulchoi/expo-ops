@@ -7,7 +7,7 @@ npm install && npm run dev -w apps/api &   # :3101
 npm run dev -w apps/web &                  # :5173
 ```
 
-샘플 데이터(`POST /api/seed` 또는 서버 시작 시 자동 시드): 통역사 5, 바이어 6, 셀러 5, 운영 1.
+샘플 데이터(`POST /api/seed` 또는 서버 시작 시 자동 시드): 통역사 5, 바이어 7, 셀러 5, 운영 1.
 리셋 시 **라이브 상태가 함께 재현**된다 (EXPOOPSMVP-50):
 
 - 통역사: 김통역·정통역 출근, 박통역 지각 출근, 이통역 출근→퇴근, 최통역 미출근
@@ -52,9 +52,9 @@ npm run dev -w apps/web &                  # :5173
 
 ## 검수 결과 (자동 테스트)
 
-- `apps/api`: 62 tests — 스키마, publicId, 시드(+라이브 상태 재현), 명찰, 출퇴근/지각/정정, 요약,
+- `apps/api`: 63 tests — 스키마, publicId, 시드(+라이브 상태 재현), 명찰, 출퇴근/지각/정정, 요약,
   사람 보드, 바이어 도착/예외, 호출 상태머신, 셀러 초안, SSE 브로드캐스트, E2E 정상+예외 4종
-- `apps/web`: 31 tests — 라우트·리다이렉트, 헤더/배너, i18n 4로케일, DataTable, 스캔 위젯,
+- `apps/web`: 33 tests — 라우트·리다이렉트, 헤더/배너, i18n 4로케일, DataTable, 스캔 위젯,
   ScanView 4모드(가이드·힌트·초안), LiveView(타임라인·큐·명단), 홈 가이드
 
 실행: `npm test` → 전체 통과 확인됨 (2026-09-17).

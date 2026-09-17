@@ -58,7 +58,8 @@ npm test                     # 전체 테스트 (api 47 + web 3)
 - 셀러 스캔: 해당 셀러의 매칭들 중 consulting 호출이 있는 매칭을 선택 (셀러는 복수 매칭 가능). 없으면 CONSULT_NOT_STARTED. 초안 수정 저장은 consulting 상태에서만 허용.
 - 사람 보드 상태: 출결 레코드는 삽입 순(rowid) 기준 최신 레코드로 in/out/absent 판정 — 정정된 과거 시각에 영향 없음. 퇴근자도 마지막 check_in의 arrivedAt/isLate/정정 플래그를 유지.
 - 라이브 시드: `POST /api/seed`·seed-cli는 live 상태(출결·바이어 도착·전 상태 콜)까지 재현. 테스트용 `seedSampleData(db)` 기본은 구조 데이터만.
-- 화면(EXPOOPSMVP-51): `/scan`(출퇴근·바이어·셀러 4모드), `/live`(숫자 스트립+타임라인+명단·큐·호출), `/interpreter`, `/admin/badges`. 구 경로는 리다이렉트.
+- 화면(EXPOOPSMVP-51): `/scan`(출퇴근·바이어·셀러 4모드, `?mode=`로 초기 모드 지정), `/live`(숫자 스트립+타임라인+명단·큐·호출), `/interpreter`, `/admin/badges`. 구 경로는 리다이렉트 — `/consult`는 `/scan?mode=seller`.
+- 타임라인: `/live`는 도착/퇴근 + 콜 {createdAt,answeredAt,updatedAt}로 도착→호출→응답→상담/완료/취소 이벤트를 재구성 (epoch 정렬, 동시각은 발생 순). consulting→done 같은 중간 전이 시각은 별도 이력 테이블 없이 유실됨 — MVP 한계로 허용.
 - 출결 요약: 통역사 기준 출근/퇴근/지각/미출근 분리 집계, records는 통역사 기록만, 바이어 도착은 buyerArrivals로 별도 집계.
 - SSE: 재연결 시 클라이언트가 전체 상태 재조회(onopen → resync). 죽은 소켓 write는 제거.
 - 모든 화면에 샘플 데이터 고지 배너.
