@@ -30,19 +30,17 @@ export const MESSAGES = {
     home: {
       title: '수출상담회 현장운영',
       hero: 'QR 출퇴근 · 바이어 영접 · 통역사 호출 · 상담 초안 — 행사 당일 흐름을 한 화면에서.',
-      steps: ['접수 데스크에서 통역사 출근 스캔', '바이어 도착 스캔 → 통역사 호출', '통역 응답 → 모니터 확인 → 상담 초안'],
-      cta: '시연 시작 — 접수 데스크',
+      steps: ['스캔 화면에서 통역사 출근 스캔', '바이어 도착 스캔 → 통역사 호출', '통역 응답 → 현장 화면 타임라인 → 상담 초안'],
+      cta: '시연 시작 — 스캔 화면',
       roles: {
-        desk: ['접수 데스크', '통역사 출퇴근 · 바이어 도착 스캔'],
-        board: ['사람 보드', '예정/도착/지각/퇴근 명단 · 바이어 도착 큐'],
-        ops: ['운영 본부', '출결 현황판 · 기록 정정 · 호출 관리'],
-        monitor: ['호출 모니터', '현장 대형 화면 — 호출 상태 실시간 표시'],
+        scan: ['스캔', '통역사 출퇴근 · 바이어 도착 · 셀러 상담 초안'],
+        live: ['현장 화면', '출결 숫자 · 도착→상담 타임라인 · 명단·호출 관리'],
         interpreter: ['통역사', '호출 확인 · 응답 · 상담 시작'],
-        consult: ['상담 운영자', '셀러 QR 스캔 → 상담 초안 자동 입력'],
         badges: ['명찰 관리', 'QR 발급 · 인쇄'],
       },
     },
     scan: {
+      title: '스캔',
       placeholder: '테스트용 명찰 ID 입력 (publicId 또는 QR JSON)',
       submit: '스캔 처리',
       cameraOn: '카메라 스캔 켜기',
@@ -51,7 +49,7 @@ export const MESSAGES = {
     },
     desk: {
       title: '접수 데스크',
-      modes: { check_in: '통역사 출근', check_out: '통역사 퇴근', buyer: '바이어 도착' },
+      modes: { check_in: '통역사 출근', check_out: '통역사 퇴근', buyer: '바이어 도착', seller: '셀러 상담' },
       checkin: '출근 처리', checkout: '퇴근 처리', late: '지각',
       buyerDone: '바이어 도착 — 호출 생성', calling: '호출 중',
       scannedAt: '스캔 시각', arrivedAt: '도착 시각',
@@ -60,6 +58,7 @@ export const MESSAGES = {
         check_in: '통역사 명찰 QR을 스캔하세요. 출근 시각과 지각 여부가 기록됩니다.',
         check_out: '퇴근하는 통역사의 명찰 QR을 스캔하세요.',
         buyer: '도착한 바이어의 명찰 QR을 스캔하세요. 사전 매칭된 통역사가 호출됩니다.',
+        seller: '상담 중인 셀러의 명찰 QR을 스캔하세요. 상담 초안이 자동으로 채워집니다.',
       },
       hints: {
         BADGE_NOT_FOUND: '등록되지 않은 명찰입니다. 명찰 관리에서 발급 상태를 확인하세요.',
@@ -73,6 +72,10 @@ export const MESSAGES = {
         WRONG_EVENT: '다른 행사의 명찰입니다. 현재 행사 명찰인지 확인하세요.',
         INVALID_MODE: '지원하지 않는 스캔 모드입니다. 상단 모드를 확인하세요.',
       },
+    },
+    live: {
+      title: '현장 화면', timeline: '타임라인', buyerArrivals: '바이어 도착',
+      ev: { arrived: '도착', called: '호출', out: '퇴근' },
     },
     board: {
       title: '현장 사람 보드', interpreters: '통역사', buyers: '바이어 도착 큐',
@@ -132,19 +135,17 @@ export const MESSAGES = {
     home: {
       title: 'Export Meeting On-site Ops',
       hero: 'QR check-in/out · Buyer reception · Interpreter call · Consult draft — the whole event-day flow in one place.',
-      steps: ['Scan interpreter check-in at desk', 'Buyer arrival scan → interpreter call', 'Answer → monitor → consult draft'],
-      cta: 'Start demo — Reception Desk',
+      steps: ['Scan interpreter check-in on the Scan screen', 'Buyer arrival scan → interpreter call', 'Answer → Live floor timeline → consult draft'],
+      cta: 'Start demo — Scan',
       roles: {
-        desk: ['Reception Desk', 'Interpreter check-in/out · Buyer arrival scan'],
-        board: ['People Board', 'Expected/arrived/late/out roster · Buyer queue'],
-        ops: ['Ops HQ', 'Attendance board · Record correction · Call control'],
-        monitor: ['Call Monitor', 'Venue big screen — real-time call status'],
+        scan: ['Scan', 'Interpreter in/out · Buyer arrival · Seller draft'],
+        live: ['Live Floor', 'Attendance counts · Arrival→consult timeline · Call control'],
         interpreter: ['Interpreter', 'See calls · Answer · Start consult'],
-        consult: ['Consult Operator', 'Seller QR scan → auto-fill consult draft'],
         badges: ['Badge Admin', 'Issue QR · Print'],
       },
     },
     scan: {
+      title: 'Scan',
       placeholder: 'Enter test badge ID (publicId or QR JSON)',
       submit: 'Process scan',
       cameraOn: 'Enable camera scan',
@@ -153,7 +154,7 @@ export const MESSAGES = {
     },
     desk: {
       title: 'Reception Desk',
-      modes: { check_in: 'Interpreter check-in', check_out: 'Interpreter check-out', buyer: 'Buyer arrival' },
+      modes: { check_in: 'Interpreter check-in', check_out: 'Interpreter check-out', buyer: 'Buyer arrival', seller: 'Seller consult' },
       checkin: 'Checked in', checkout: 'Checked out', late: 'Late',
       buyerDone: 'Buyer arrived — call created', calling: 'Calling',
       scannedAt: 'Scanned at', arrivedAt: 'Arrived at',
@@ -162,6 +163,7 @@ export const MESSAGES = {
         check_in: "Scan the interpreter's badge QR. Check-in time and lateness are recorded.",
         check_out: "Scan the badge QR of an interpreter leaving the venue.",
         buyer: "Scan the arriving buyer's badge QR. The pre-matched interpreter is called.",
+        seller: "Scan the seller's badge QR during a consultation. The draft is auto-filled.",
       },
       hints: {
         BADGE_NOT_FOUND: 'Badge not registered. Check issue status in Badge Admin.',
@@ -175,6 +177,10 @@ export const MESSAGES = {
         WRONG_EVENT: 'Badge belongs to another event. Check the current event.',
         INVALID_MODE: 'Unsupported scan mode. Check the mode selector.',
       },
+    },
+    live: {
+      title: 'Live Floor', timeline: 'Timeline', buyerArrivals: 'Buyer arrivals',
+      ev: { arrived: 'arrived', called: 'called', out: 'checked out' },
     },
     board: {
       title: 'People Board', interpreters: 'Interpreters', buyers: 'Buyer Arrival Queue',
@@ -234,19 +240,17 @@ export const MESSAGES = {
     home: {
       title: '輸出商談会 現場運営',
       hero: 'QR出退勤・バイヤーお出迎え・通訳呼出・商談下書き — 当日の流れを一画面で。',
-      steps: ['受付デスクで通訳の出勤スキャン', 'バイヤー到着スキャン → 通訳呼出', '通訳応答 → モニター確認 → 商談下書き'],
-      cta: 'デモ開始 — 受付デスク',
+      steps: ['スキャン画面で通訳の出勤スキャン', 'バイヤー到着スキャン → 通訳呼出', '通訳応答 → 現場画面タイムライン → 商談下書き'],
+      cta: 'デモ開始 — スキャン画面',
       roles: {
-        desk: ['受付デスク', '通訳出退勤・バイヤー到着スキャン'],
-        board: ['人員ボード', '予定/到着/遅刻/退勤 名簿・バイヤー到着キュー'],
-        ops: ['運営本部', '出欠ボード・記録修正・呼出管理'],
-        monitor: ['呼出モニター', '会場大型画面 — 呼出状況リアルタイム表示'],
+        scan: ['スキャン', '通訳出退勤・バイヤー到着・セラー商談下書き'],
+        live: ['現場画面', '出欠数・到着→商談タイムライン・呼出管理'],
         interpreter: ['通訳', '呼出確認・応答・商談開始'],
-        consult: ['商談オペレーター', 'セラーQRスキャン → 商談下書き自動入力'],
         badges: ['名札管理', 'QR発行・印刷'],
       },
     },
     scan: {
+      title: 'スキャン',
       placeholder: 'テスト用名札IDを入力 (publicId または QR JSON)',
       submit: 'スキャン処理',
       cameraOn: 'カメラスキャン開始',
@@ -255,7 +259,7 @@ export const MESSAGES = {
     },
     desk: {
       title: '受付デスク',
-      modes: { check_in: '通訳 出勤', check_out: '通訳 退勤', buyer: 'バイヤー到着' },
+      modes: { check_in: '通訳 出勤', check_out: '通訳 退勤', buyer: 'バイヤー到着', seller: 'セラー商談' },
       checkin: '出勤処理', checkout: '退勤処理', late: '遅刻',
       buyerDone: 'バイヤー到着 — 呼出生成', calling: '呼出中',
       scannedAt: 'スキャン時刻', arrivedAt: '到着時刻',
@@ -264,6 +268,7 @@ export const MESSAGES = {
         check_in: '通訳の名札QRをスキャンしてください。出勤時刻と遅刻が記録されます。',
         check_out: '退勤する通訳の名札QRをスキャンしてください。',
         buyer: '到着したバイヤーの名札QRをスキャンしてください。事前マッチングした通訳が呼び出されます。',
+        seller: '商談中のセラーの名札QRをスキャンしてください。商談下書きが自動入力されます。',
       },
       hints: {
         BADGE_NOT_FOUND: '未登録の名札です。名札管理で発行状態を確認してください。',
@@ -277,6 +282,10 @@ export const MESSAGES = {
         WRONG_EVENT: '別のイベントの名札です。現在のイベントを確認してください。',
         INVALID_MODE: '未対応のスキャンモードです。上部のモードを確認してください。',
       },
+    },
+    live: {
+      title: '現場画面', timeline: 'タイムライン', buyerArrivals: 'バイヤー到着',
+      ev: { arrived: '到着', called: '呼出', out: '退勤' },
     },
     board: {
       title: '現場人員ボード', interpreters: '通訳', buyers: 'バイヤー到着キュー',
@@ -336,19 +345,17 @@ export const MESSAGES = {
     home: {
       title: '出口洽谈会现场运营',
       hero: 'QR考勤 · 买家接待 · 口译呼叫 · 洽谈草稿 — 当天流程一屏搞定。',
-      steps: ['在接待台扫描口译签到', '买家到达扫描 → 呼叫口译', '口译应答 → 大屏确认 → 洽谈草稿'],
-      cta: '开始演示 — 接待台',
+      steps: ['在扫描界面扫描口译签到', '买家到达扫描 → 呼叫口译', '口译应答 → 现场画面时间线 → 洽谈草稿'],
+      cta: '开始演示 — 扫描界面',
       roles: {
-        desk: ['接待台', '口译考勤 · 买家到达扫描'],
-        board: ['人员看板', '预计/到达/迟到/签退名单 · 买家到达队列'],
-        ops: ['运营本部', '考勤看板 · 记录修正 · 呼叫管理'],
-        monitor: ['呼叫大屏', '现场大屏 — 实时呼叫状态'],
+        scan: ['扫描', '口译考勤 · 买家到达 · 卖家洽谈草稿'],
+        live: ['现场画面', '考勤数字 · 到达→洽谈时间线 · 呼叫管理'],
         interpreter: ['口译员', '查看呼叫 · 应答 · 开始洽谈'],
-        consult: ['洽谈操作员', '卖家QR扫描 → 洽谈草稿自动填写'],
         badges: ['名牌管理', 'QR签发 · 打印'],
       },
     },
     scan: {
+      title: '扫描',
       placeholder: '输入测试名牌ID (publicId 或 QR JSON)',
       submit: '处理扫描',
       cameraOn: '开启摄像头扫描',
@@ -357,7 +364,7 @@ export const MESSAGES = {
     },
     desk: {
       title: '接待台',
-      modes: { check_in: '口译签到', check_out: '口译签退', buyer: '买家到达' },
+      modes: { check_in: '口译签到', check_out: '口译签退', buyer: '买家到达', seller: '卖家洽谈' },
       checkin: '签到完成', checkout: '签退完成', late: '迟到',
       buyerDone: '买家到达 — 已生成呼叫', calling: '呼叫中',
       scannedAt: '扫描时间', arrivedAt: '到达时间',
@@ -366,6 +373,7 @@ export const MESSAGES = {
         check_in: '扫描口译员名牌QR。记录签到时间及是否迟到。',
         check_out: '扫描离场口译员的名牌QR。',
         buyer: '扫描到场买家的名牌QR。将呼叫预先匹配的口译员。',
+        seller: '扫描洽谈中卖家的名牌QR。洽谈草稿将自动填写。',
       },
       hints: {
         BADGE_NOT_FOUND: '名牌未注册。请在名牌管理中确认签发状态。',
@@ -379,6 +387,10 @@ export const MESSAGES = {
         WRONG_EVENT: '名牌属于其他活动。请确认当前活动。',
         INVALID_MODE: '不支持的扫描模式。请确认上方模式。',
       },
+    },
+    live: {
+      title: '现场画面', timeline: '时间线', buyerArrivals: '买家到达',
+      ev: { arrived: '到达', called: '呼叫', out: '签退' },
     },
     board: {
       title: '现场人员看板', interpreters: '口译', buyers: '买家到达队列',

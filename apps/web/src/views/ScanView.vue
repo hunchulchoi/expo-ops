@@ -1,25 +1,50 @@
 <script setup>
+// EXPOOPSMVP-51: 접수 데스크 + 상담 운영자 통합 스캔 화면
 import { ref, computed } from 'vue';
 import ScanWidget from '../components/ScanWidget.vue';
 import { api } from '../api.js';
 import { fmtClock } from '../fmt.js';
 import { t, tx } from '../i18n.js';
 
-const MODES = ['check_in', 'check_out', 'buyer'];
+const MODES = ['check_in', 'check_out', 'buyer', 'seller'];
 const mode = ref('check_in');
 const result = ref(null);
+const draft = ref(null);
 const error = ref(null);
+const saved = ref(false);
+
 const errorHint = computed(() => {
   if (!error.value?.code) return '';
   const v = t(`desk.hints.${error.value.code}`);
   return v === `desk.hints.${error.value.code}` ? '' : v;
 });
 
+function switchMode(m) {
+  mode.value = m;
+  result.value = null;
+  draft.value = null;
+  error.value = null;
+  saved.value = false;
+}
+
 async function onScan(text) {
   error.value = null;
   result.value = null;
+  draft.value = null;
+  saved.value = false;
   try {
-    if (mode.value === 'buyer') {
+    if (mode.value === 'seller') {
+      const res = await api.post('/api/scan/seller', { qr: text });
+      draft.value = {
+        callId: res.draft.callId,
+        slotLabel: res.draft.slotLabel,
+        sellerName: res.draft.saved?.sellerName ?? res.draft.seller.displayName,
+        buyerName: res.draft.saved?.buyerName ?? res.draft.buyer?.displayName ?? '',
+        interpreterName: res.draft.saved?.interpreterName ?? res.draft.interpreter?.displayName ?? '',
+        callStatus: res.draft.callStatus,
+        memo: res.draft.saved?.memo ?? '',
+      };
+    } else if (mode.value === 'buyer') {
       result.value = { kind: 'buyer', ...(await api.post('/api/scan/buyer-arrive', { qr: text })) };
     } else {
       result.value = { kind: 'attendance', ...(await api.post('/api/scan/attendance', { qr: text, mode: mode.value })) };
@@ -28,17 +53,35 @@ async function onScan(text) {
     error.value = e;
   }
 }
+
+async function save() {
+  error.value = null;
+  saved.value = false;
+  try {
+    await api.patch(`/api/calls/${draft.value.callId}/draft`, {
+      draft: {
+        sellerName: draft.value.sellerName,
+        buyerName: draft.value.buyerName,
+        interpreterName: draft.value.interpreterName,
+        memo: draft.value.memo,
+      },
+    });
+    saved.value = true;
+  } catch (e) {
+    error.value = e;
+  }
+}
 </script>
 
 <template>
   <main class="page">
-    <h1>{{ t('desk.title') }}</h1>
+    <h1>{{ t('scan.title') }}</h1>
     <div class="mode-tabs">
       <button
         v-for="m in MODES"
         :key="m"
         :class="{ active: mode === m }"
-        @click="mode = m; result = null; error = null"
+        @click="switchMode(m)"
       >{{ t(`desk.modes.${m}`) }}</button>
     </div>
     <p class="guide-line">{{ t(`desk.guide.${mode}`) }}</p>
@@ -47,6 +90,7 @@ async function onScan(text) {
       {{ tx(`errors.${error.code}`, error.message) }}
       <span v-if="errorHint" class="error-hint">{{ errorHint }}</span>
     </div>
+
     <div v-if="result" class="result-card">
       <template v-if="result.kind === 'attendance'">
         <div class="rc-title">
@@ -64,5 +108,15 @@ async function onScan(text) {
         <div class="rc-row"><small>{{ t('desk.slot') }}</small><span class="mono">{{ result.match.slotLabel ?? '-' }}</span></div>
       </template>
     </div>
+
+    <p v-if="saved" class="ok">{{ t('consult.saved') }}</p>
+    <form v-if="draft" class="draft-form" @submit.prevent="save">
+      <label>{{ t('consult.seller') }} <input v-model="draft.sellerName" /></label>
+      <label>{{ t('consult.buyer') }} <input v-model="draft.buyerName" /></label>
+      <label>{{ t('consult.interpreter') }} <input v-model="draft.interpreterName" /></label>
+      <label>{{ t('consult.callStatus') }} <input :value="tx(`ops.callStatus.${draft.callStatus}`, draft.callStatus)" readonly /></label>
+      <label>{{ t('consult.memo') }} <textarea v-model="draft.memo"></textarea></label>
+      <button type="submit">{{ t('consult.save') }}</button>
+    </form>
   </main>
 </template>

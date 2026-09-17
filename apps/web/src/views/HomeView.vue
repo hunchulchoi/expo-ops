@@ -2,12 +2,9 @@
 import { t } from '../i18n.js';
 
 const roles = [
-  { to: '/desk', key: 'desk', icon: 'scan' },
-  { to: '/board', key: 'board', icon: 'grid' },
-  { to: '/ops', key: 'ops', icon: 'grid' },
-  { to: '/monitor', key: 'monitor', icon: 'screen' },
+  { to: '/scan', key: 'scan', icon: 'scan' },
+  { to: '/live', key: 'live', icon: 'screen' },
   { to: '/interpreter', key: 'interpreter', icon: 'headset' },
-  { to: '/consult', key: 'consult', icon: 'note' },
   { to: '/admin/badges', key: 'badges', icon: 'badge' },
 ];
 const ICONS = {
@@ -29,7 +26,7 @@ const ICONS = {
       <ol class="demo-steps">
         <li v-for="(s, i) in [0, 1, 2]" :key="i"><span class="step-num">{{ i + 1 }}</span>{{ t(`home.steps[${i}]`) }}</li>
       </ol>
-      <router-link to="/desk" class="cta">{{ t('home.cta') }}</router-link>
+      <router-link to="/scan" class="cta">{{ t('home.cta') }}</router-link>
     </div>
     <div class="role-grid">
       <router-link v-for="r in roles" :key="r.to" :to="r.to" class="role-card">

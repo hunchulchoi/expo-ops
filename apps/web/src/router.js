@@ -1,22 +1,22 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import HomeView from './views/HomeView.vue';
-import DeskView from './views/DeskView.vue';
-import OpsView from './views/OpsView.vue';
-import MonitorView from './views/MonitorView.vue';
+import ScanView from './views/ScanView.vue';
+import LiveView from './views/LiveView.vue';
 import InterpreterView from './views/InterpreterView.vue';
-import ConsultView from './views/ConsultView.vue';
 import AdminBadgesView from './views/AdminBadgesView.vue';
-import BoardView from './views/BoardView.vue';
 
 export const routes = [
   { path: '/', name: 'home', component: HomeView },
-  { path: '/desk', name: 'desk', component: DeskView },
-  { path: '/board', name: 'board', component: BoardView },
-  { path: '/ops', name: 'ops', component: OpsView },
-  { path: '/monitor', name: 'monitor', component: MonitorView },
+  { path: '/scan', name: 'scan', component: ScanView },
+  { path: '/live', name: 'live', component: LiveView },
   { path: '/interpreter', name: 'interpreter', component: InterpreterView },
-  { path: '/consult', name: 'consult', component: ConsultView },
   { path: '/admin/badges', name: 'admin-badges', component: AdminBadgesView },
+  // EXPOOPSMVP-51: 통합 이전 경로는 새 화면으로 리다이렉트
+  { path: '/desk', redirect: '/scan' },
+  { path: '/consult', redirect: '/scan' },
+  { path: '/board', redirect: '/live' },
+  { path: '/ops', redirect: '/live' },
+  { path: '/monitor', redirect: '/live' },
 ];
 
 export const router = createRouter({ history: createWebHistory(), routes });
