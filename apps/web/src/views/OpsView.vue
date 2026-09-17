@@ -7,14 +7,18 @@ import { t, tx } from '../i18n.js';
 import DataTable from '../components/DataTable.vue';
 
 const summary = ref(null);
+const board = ref(null);
 const calls = ref([]);
 const editing = ref(null);
 const editForm = ref({});
 const message = ref('');
 
 async function load() {
-  summary.value = await api.get('/api/attendance/summary');
-  calls.value = await api.get('/api/calls');
+  [summary.value, board.value, calls.value] = await Promise.all([
+    api.get('/api/attendance/summary'),
+    api.get('/api/board'),
+    api.get('/api/calls'),
+  ]);
 }
 onMounted(load);
 const { connected, mode: sseMode } = useSse({ 'attendance.updated': load, 'call.updated': load }, load);
@@ -23,16 +27,21 @@ const STATUS_CHIP = { waiting: '', calling: 'accent', answered: 'ok', consulting
 const chip = (cls, label) => h('span', { class: `chip ${cls}` }, label);
 const btn = (label, onClick, cls = '') => h('button', { class: cls, onClick }, label);
 
+const PERSON_STATUS = {
+  absent: () => chip('', t('board.cols.expected')),
+  in: (p) => chip(p.isLate ? 'danger' : 'ok', t('ops.checkin')),
+  out: () => chip('danger', t('ops.checkout')),
+};
+
 const attendanceCols = [
-  { accessorFn: (r) => r.badge?.displayName, header: () => t('ops.cols.name') },
-  { id: 'kind', cell: ({ row }) => t(row.original.type === 'check_in' ? 'ops.checkin' : 'ops.checkout'), header: () => t('ops.cols.kind') },
-  { accessorKey: 'scannedAt', header: () => t('ops.cols.time'), meta: { tdClass: 'mono' }, cell: ({ getValue }) => fmtClock(getValue()) },
+  { accessorFn: (p) => p.badge?.displayName, header: () => t('ops.cols.name') },
+  { accessorKey: 'arrivedAt', header: () => t('ops.cols.time'), meta: { tdClass: 'mono' }, cell: ({ getValue }) => (getValue() ? fmtClock(getValue()) : '-') },
+  { id: 'late', header: () => t('ops.late'), cell: ({ row }) => (row.original.isLate ? chip('danger', t('ops.late')) : '') },
+  { id: 'status', header: () => t('ops.cols.status'), cell: ({ row }) => PERSON_STATUS[row.original.status]?.(row.original) },
   {
-    id: 'status', header: () => t('ops.cols.status'),
-    cell: ({ row }) => chip(row.original.isLate ? 'danger' : 'ok', t(row.original.isLate ? 'ops.late' : 'ops.ok')),
+    id: 'actions', header: () => t('ops.cols.corrected'),
+    cell: ({ row }) => (row.original.recordId ? btn(t('ops.edit'), () => openEdit(row.original)) : ''),
   },
-  { id: 'corrected', header: () => t('ops.cols.corrected'), cell: ({ row }) => (row.original.correctedAt ? t('ops.corrected') : '') },
-  { id: 'actions', header: '', cell: ({ row }) => btn(t('ops.edit'), () => openEdit(row.original)) },
 ];
 
 const callCols = [
@@ -62,7 +71,9 @@ async function cancelCall(c) {
   }
 }
 
-function openEdit(rec) {
+function openEdit(person) {
+  const rec = summary.value.records.find((r) => r.id === person.recordId);
+  if (!rec) return;
   editing.value = rec;
   editForm.value = { scannedAt: rec.scannedAt, isLate: rec.isLate, note: rec.note ?? '' };
 }
@@ -95,7 +106,7 @@ async function saveEdit() {
       <div class="stat"><b>{{ summary.total }}</b><span>{{ t('ops.stats.total') }}</span></div>
     </div>
     <p v-if="message" class="ok">{{ tx(message, message) }}</p>
-    <DataTable v-if="summary" :data="summary.records" :columns="attendanceCols" />
+    <DataTable v-if="board" :data="board.interpreters" :columns="attendanceCols" />
 
     <h2>{{ t('ops.callsTitle') }}</h2>
     <DataTable v-if="calls.length" :data="calls" :columns="callCols" />

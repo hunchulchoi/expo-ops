@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import ScanWidget from '../components/ScanWidget.vue';
 import { api } from '../api.js';
 import { fmtClock } from '../fmt.js';
@@ -9,6 +9,11 @@ const MODES = ['check_in', 'check_out', 'buyer'];
 const mode = ref('check_in');
 const result = ref(null);
 const error = ref(null);
+const errorHint = computed(() => {
+  if (!error.value?.code) return '';
+  const v = t(`desk.hints.${error.value.code}`);
+  return v === `desk.hints.${error.value.code}` ? '' : v;
+});
 
 async function onScan(text) {
   error.value = null;
@@ -36,18 +41,23 @@ async function onScan(text) {
         @click="mode = m; result = null; error = null"
       >{{ t(`desk.modes.${m}`) }}</button>
     </div>
+    <p class="guide-line">{{ t(`desk.guide.${mode}`) }}</p>
     <ScanWidget @scan="onScan" />
-    <p v-if="error" class="error">{{ tx(`errors.${error.code}`, error.message) }}</p>
+    <div v-if="error" class="error">
+      {{ tx(`errors.${error.code}`, error.message) }}
+      <span v-if="errorHint" class="error-hint">{{ errorHint }}</span>
+    </div>
     <div v-if="result" class="result-card">
       <template v-if="result.kind === 'attendance'">
         <div class="rc-title">
+          <b>{{ result.badge?.displayName }}</b>
           {{ result.type === 'check_in' ? t('desk.checkin') : t('desk.checkout') }}
           <span v-if="result.isLate" class="chip danger">{{ t('desk.late') }}</span>
         </div>
         <div class="rc-row"><small>{{ t('desk.scannedAt') }}</small><span class="mono">{{ fmtClock(result.scannedAt) }}</span></div>
       </template>
       <template v-else>
-        <div class="rc-title">{{ t('desk.buyerDone') }} <span class="chip accent">{{ t('desk.calling') }}</span></div>
+        <div class="rc-title"><b>{{ result.buyer?.displayName }}</b> {{ t('desk.buyerDone') }} <span class="chip accent">{{ t('desk.calling') }}</span></div>
         <div class="rc-row"><small>{{ t('desk.arrivedAt') }}</small><span class="mono">{{ fmtClock(result.arrivedAt) }}</span></div>
         <div class="rc-row"><small>{{ t('desk.interpreter') }}</small><b>{{ result.match.interpreter.displayName }}</b></div>
         <div class="rc-row"><small>{{ t('desk.seller') }}</small><b>{{ result.match.seller?.displayName ?? '-' }}</b></div>

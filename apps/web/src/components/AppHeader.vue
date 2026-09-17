@@ -3,6 +3,7 @@ import { t, locale, setLocale, LOCALES } from '../i18n.js';
 
 const NAV = [
   { to: '/desk', key: 'desk' },
+  { to: '/board', key: 'board' },
   { to: '/ops', key: 'ops' },
   { to: '/monitor', key: 'monitor' },
   { to: '/interpreter', key: 'interpreter' },

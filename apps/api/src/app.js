@@ -207,7 +207,7 @@ export function createApp(db) {
       }
       const isLate = mode === 'check_in' && Date.parse(scannedAt) > Date.parse(event.check_in_deadline_at) ? 1 : 0;
       const row = recordAttendance({ event, badge, type: mode, scannedAt, isLate });
-      res.status(201).json(attendanceJson(row));
+      res.status(201).json({ ...attendanceJson(row), badge: badgeJson(badge) });
     } catch (e) { next(e); }
   });
 
@@ -250,6 +250,41 @@ export function createApp(db) {
     });
   });
 
+  // EXPOOPSMVP-46/47/49: 사람 단위 보드 — 통역사 출결 + 바이어 도착 큐
+  app.get('/api/board', (req, res, next) => {
+    const event = currentEvent();
+    if (!event) return next(err.notFound());
+    const interpreters = db
+      .prepare("SELECT * FROM badges WHERE event_id=? AND role='interpreter' AND active=1 ORDER BY display_name")
+      .all(event.id)
+      .map((b) => {
+        const last = lastAttendance(b.id);
+        return {
+          badge: badgeJson(b),
+          status: last?.type === 'check_in' ? 'in' : last?.type === 'check_out' ? 'out' : 'absent',
+          arrivedAt: last?.type === 'check_in' ? last.scanned_at : null,
+          isLate: last?.type === 'check_in' ? !!last.is_late : false,
+          recordId: last?.id ?? null,
+        };
+      });
+    const buyers = db
+      .prepare("SELECT * FROM badges WHERE event_id=? AND role='buyer' AND active=1 ORDER BY display_name")
+      .all(event.id)
+      .map((b) => {
+        const last = lastAttendance(b.id);
+        const match = db.prepare('SELECT * FROM matches WHERE buyer_badge_id=?').get(b.id);
+        const call = db.prepare('SELECT * FROM calls WHERE buyer_badge_id=? ORDER BY created_at DESC LIMIT 1').get(b.id);
+        return {
+          badge: badgeJson(b),
+          arrived: !!last,
+          arrivedAt: last?.scanned_at ?? null,
+          match: match ? { id: match.id, slotLabel: match.slot_label, interpreter: badgeName(match.interpreter_badge_id), seller: badgeName(match.seller_badge_id) } : null,
+          call: call ? { id: call.id, status: call.status } : null,
+        };
+      });
+    res.json({ interpreters, buyers });
+  });
+
   // --- buyer arrive ---
   app.post('/api/scan/buyer-arrive', (req, res, next) => {
     try {
@@ -279,6 +314,7 @@ export function createApp(db) {
       sse.broadcast('call.updated', payload);
       res.status(201).json({
         arrivedAt: arrival.scanned_at,
+        buyer: badgeJson(badge),
         match: { id: match.id, slotLabel: match.slot_label, interpreter: badgeName(match.interpreter_badge_id), seller: badgeName(match.seller_badge_id) },
         call: payload,
       });

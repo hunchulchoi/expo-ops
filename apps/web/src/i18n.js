@@ -30,8 +30,11 @@ export const MESSAGES = {
     home: {
       title: '수출상담회 현장운영',
       hero: 'QR 출퇴근 · 바이어 영접 · 통역사 호출 · 상담 초안 — 행사 당일 흐름을 한 화면에서.',
+      steps: ['접수 데스크에서 통역사 출근 스캔', '바이어 도착 스캔 → 통역사 호출', '통역 응답 → 모니터 확인 → 상담 초안'],
+      cta: '시연 시작 — 접수 데스크',
       roles: {
         desk: ['접수 데스크', '통역사 출퇴근 · 바이어 도착 스캔'],
+        board: ['사람 보드', '예정/도착/지각/퇴근 명단 · 바이어 도착 큐'],
         ops: ['운영 본부', '출결 현황판 · 기록 정정 · 호출 관리'],
         monitor: ['호출 모니터', '현장 대형 화면 — 호출 상태 실시간 표시'],
         interpreter: ['통역사', '호출 확인 · 응답 · 상담 시작'],
@@ -53,6 +56,27 @@ export const MESSAGES = {
       buyerDone: '바이어 도착 — 호출 생성', calling: '호출 중',
       scannedAt: '스캔 시각', arrivedAt: '도착 시각',
       interpreter: '담당 통역사', seller: '셀러', slot: '슬롯',
+      guide: {
+        check_in: '통역사 명찰 QR을 스캔하세요. 출근 시각과 지각 여부가 기록됩니다.',
+        check_out: '퇴근하는 통역사의 명찰 QR을 스캔하세요.',
+        buyer: '도착한 바이어의 명찰 QR을 스캔하세요. 사전 매칭된 통역사가 호출됩니다.',
+      },
+      hints: {
+        BADGE_NOT_FOUND: '등록되지 않은 명찰입니다. 명찰 관리에서 발급 상태를 확인하세요.',
+        MATCH_NOT_FOUND: '사전 매칭이 없습니다. 운영 본부에서 매칭을 등록하세요.',
+        INTERPRETER_ABSENT: '담당 통역사가 현장에 없습니다. 출근 처리 후 다시 스캔하세요.',
+        DUPLICATE_ARRIVAL: '이미 도착 처리된 바이어입니다. 호출 상태를 확인하세요.',
+        DUPLICATE_SCAN: '방금 스캔한 명찰입니다. 잠시 후 다시 스캔하세요.',
+        INVALID_SEQUENCE: '출근 기록이 없습니다. 먼저 출근을 스캔하세요.',
+      },
+    },
+    board: {
+      title: '현장 사람 보드', interpreters: '통역사', buyers: '바이어 도착 큐',
+      cols: { expected: '예정', arrived: '도착', late: '지각', out: '퇴근' },
+      waiting: '도착 대기', arrivedMark: '도착',
+      noMatch: '매칭 없음 — 운영 본부에서 매칭 등록 필요',
+      interpOut: '담당 통역사 미출근 — 출근 처리 후 재스캔',
+      empty: '없음',
     },
     ops: {
       title: '운영 본부 — 출결 현황',
@@ -103,8 +127,11 @@ export const MESSAGES = {
     home: {
       title: 'Export Meeting On-site Ops',
       hero: 'QR check-in/out · Buyer reception · Interpreter call · Consult draft — the whole event-day flow in one place.',
+      steps: ['Scan interpreter check-in at desk', 'Buyer arrival scan → interpreter call', 'Answer → monitor → consult draft'],
+      cta: 'Start demo — Reception Desk',
       roles: {
         desk: ['Reception Desk', 'Interpreter check-in/out · Buyer arrival scan'],
+        board: ['People Board', 'Expected/arrived/late/out roster · Buyer queue'],
         ops: ['Ops HQ', 'Attendance board · Record correction · Call control'],
         monitor: ['Call Monitor', 'Venue big screen — real-time call status'],
         interpreter: ['Interpreter', 'See calls · Answer · Start consult'],
@@ -126,6 +153,27 @@ export const MESSAGES = {
       buyerDone: 'Buyer arrived — call created', calling: 'Calling',
       scannedAt: 'Scanned at', arrivedAt: 'Arrived at',
       interpreter: 'Assigned interpreter', seller: 'Seller', slot: 'Slot',
+      guide: {
+        check_in: "Scan the interpreter's badge QR. Check-in time and lateness are recorded.",
+        check_out: "Scan the badge QR of an interpreter leaving the venue.",
+        buyer: "Scan the arriving buyer's badge QR. The pre-matched interpreter is called.",
+      },
+      hints: {
+        BADGE_NOT_FOUND: 'Badge not registered. Check issue status in Badge Admin.',
+        MATCH_NOT_FOUND: 'No pre-match. Register a match in Ops HQ.',
+        INTERPRETER_ABSENT: 'Assigned interpreter is off-site. Scan check-in first, then retry.',
+        DUPLICATE_ARRIVAL: 'Buyer already arrived. Check call status.',
+        DUPLICATE_SCAN: 'Badge just scanned. Try again shortly.',
+        INVALID_SEQUENCE: 'No check-in record. Scan check-in first.',
+      },
+    },
+    board: {
+      title: 'People Board', interpreters: 'Interpreters', buyers: 'Buyer Arrival Queue',
+      cols: { expected: 'Expected', arrived: 'Arrived', late: 'Late', out: 'Out' },
+      waiting: 'Waiting', arrivedMark: 'Arrived',
+      noMatch: 'No match — register match in Ops HQ',
+      interpOut: 'Interpreter off-site — rescan after check-in',
+      empty: 'None',
     },
     ops: {
       title: 'Ops HQ — Attendance',
@@ -176,8 +224,11 @@ export const MESSAGES = {
     home: {
       title: '輸出商談会 現場運営',
       hero: 'QR出退勤・バイヤーお出迎え・通訳呼出・商談下書き — 当日の流れを一画面で。',
+      steps: ['受付デスクで通訳の出勤スキャン', 'バイヤー到着スキャン → 通訳呼出', '通訳応答 → モニター確認 → 商談下書き'],
+      cta: 'デモ開始 — 受付デスク',
       roles: {
         desk: ['受付デスク', '通訳出退勤・バイヤー到着スキャン'],
+        board: ['人員ボード', '予定/到着/遅刻/退勤 名簿・バイヤー到着キュー'],
         ops: ['運営本部', '出欠ボード・記録修正・呼出管理'],
         monitor: ['呼出モニター', '会場大型画面 — 呼出状況リアルタイム表示'],
         interpreter: ['通訳', '呼出確認・応答・商談開始'],
@@ -199,6 +250,27 @@ export const MESSAGES = {
       buyerDone: 'バイヤー到着 — 呼出生成', calling: '呼出中',
       scannedAt: 'スキャン時刻', arrivedAt: '到着時刻',
       interpreter: '担当通訳', seller: 'セラー', slot: 'スロット',
+      guide: {
+        check_in: '通訳の名札QRをスキャンしてください。出勤時刻と遅刻が記録されます。',
+        check_out: '退勤する通訳の名札QRをスキャンしてください。',
+        buyer: '到着したバイヤーの名札QRをスキャンしてください。事前マッチングした通訳が呼び出されます。',
+      },
+      hints: {
+        BADGE_NOT_FOUND: '未登録の名札です。名札管理で発行状態を確認してください。',
+        MATCH_NOT_FOUND: '事前マッチングがありません。運営本部でマッチングを登録してください。',
+        INTERPRETER_ABSENT: '担当通訳が現場にいません。出勤処理後に再スキャンしてください。',
+        DUPLICATE_ARRIVAL: 'すでに到着処理済みのバイヤーです。呼出状態を確認してください。',
+        DUPLICATE_SCAN: '直前にスキャンした名札です。しばらくしてから再スキャンしてください。',
+        INVALID_SEQUENCE: '出勤記録がありません。先に出勤をスキャンしてください。',
+      },
+    },
+    board: {
+      title: '現場人員ボード', interpreters: '通訳', buyers: 'バイヤー到着キュー',
+      cols: { expected: '予定', arrived: '到着', late: '遅刻', out: '退勤' },
+      waiting: '到着待ち', arrivedMark: '到着',
+      noMatch: 'マッチングなし — 運営本部で登録が必要',
+      interpOut: '担当通訳 未出勤 — 出勤処理後に再スキャン',
+      empty: 'なし',
     },
     ops: {
       title: '運営本部 — 出欠状況',
@@ -249,8 +321,11 @@ export const MESSAGES = {
     home: {
       title: '出口洽谈会现场运营',
       hero: 'QR考勤 · 买家接待 · 口译呼叫 · 洽谈草稿 — 当天流程一屏搞定。',
+      steps: ['在接待台扫描口译签到', '买家到达扫描 → 呼叫口译', '口译应答 → 大屏确认 → 洽谈草稿'],
+      cta: '开始演示 — 接待台',
       roles: {
         desk: ['接待台', '口译考勤 · 买家到达扫描'],
+        board: ['人员看板', '预计/到达/迟到/签退名单 · 买家到达队列'],
         ops: ['运营本部', '考勤看板 · 记录修正 · 呼叫管理'],
         monitor: ['呼叫大屏', '现场大屏 — 实时呼叫状态'],
         interpreter: ['口译员', '查看呼叫 · 应答 · 开始洽谈'],
@@ -272,6 +347,27 @@ export const MESSAGES = {
       buyerDone: '买家到达 — 已生成呼叫', calling: '呼叫中',
       scannedAt: '扫描时间', arrivedAt: '到达时间',
       interpreter: '负责口译', seller: '卖家', slot: '展位',
+      guide: {
+        check_in: '扫描口译员名牌QR。记录签到时间及是否迟到。',
+        check_out: '扫描离场口译员的名牌QR。',
+        buyer: '扫描到场买家的名牌QR。将呼叫预先匹配的口译员。',
+      },
+      hints: {
+        BADGE_NOT_FOUND: '名牌未注册。请在名牌管理中确认签发状态。',
+        MATCH_NOT_FOUND: '无预先匹配。请在运营本部登记匹配。',
+        INTERPRETER_ABSENT: '负责口译不在现场。请先签到后再扫描。',
+        DUPLICATE_ARRIVAL: '该买家已完成到达登记。请确认呼叫状态。',
+        DUPLICATE_SCAN: '刚刚扫描过该名牌。请稍后再扫。',
+        INVALID_SEQUENCE: '无签到记录。请先扫描签到。',
+      },
+    },
+    board: {
+      title: '现场人员看板', interpreters: '口译', buyers: '买家到达队列',
+      cols: { expected: '预计', arrived: '到达', late: '迟到', out: '签退' },
+      waiting: '等待到达', arrivedMark: '到达',
+      noMatch: '无匹配 — 需在运营本部登记',
+      interpOut: '负责口译未签到 — 签到后重新扫描',
+      empty: '无',
     },
     ops: {
       title: '运营本部 — 考勤看板',
