@@ -86,3 +86,20 @@ sablier-expo-ops:
 - 유휴 1시간 경과 시 `api`, `web` 컨테이너가 자동으로 중지됩니다.
 - 브라우저나 클라이언트 접근 시 Sablier 로딩 화면(wakeup-ko)이 표시되며 컨테이너를 자동 기동(healthcheck 통과 확인) 후 본래 페이지로 연결합니다.
 - Uptime Kuma 헬스체크 봇은 컨테이너를 불필요하게 깨우지 않도록 예외 처리되어 있습니다.
+
+## SSE 예외 라우터 (EXPOOPSMVP-53)
+
+Sablier 미들웨어는 스트리밍 응답을 버퍼링해 `GET /api/sse`가 무응답(hang)이 됩니다.
+`docker-compose.yml`에 전용 라우터 `expo-ops-sse`를 두어 `/api/sse`만 미들웨어를 우회합니다:
+
+```yaml
+- "traefik.http.routers.expo-ops-sse.rule=Host(`expo-ops.devfor.link`) && PathPrefix(`/api/sse`)"
+- "traefik.http.routers.expo-ops-sse.entrypoints=web,websecure"
+- "traefik.http.routers.expo-ops-sse.tls=true"
+- "traefik.http.routers.expo-ops-sse.tls.certresolver=letsencrypt"
+- "traefik.http.routers.expo-ops-sse.service=expo-ops"
+```
+
+- `middlewares` 라벨이 없어 sablier를 거치지 않습니다. Traefik은 `Host+PathPrefix` 라우터를 `Host` 단독 라우터보다 우선 매칭합니다.
+- 배포 후 검증: `curl -N -m 5 https://expo-ops.devfor.link/api/sse` → `retry: 3000` + `event: ping`이 즉시 출력되어야 합니다.
+- SSE가 붙지 않을 때 클라이언트는 3회 재시도 후 폴링 폴백(`useSse`) — 라우터 우회로 초록 LIVE가 정상 표시되어야 합니다.

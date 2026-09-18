@@ -77,6 +77,13 @@ services:
       - "traefik.http.routers.expo-ops.tls.certresolver=letsencrypt"
       - "traefik.http.routers.expo-ops.middlewares=sablier-expo-ops@file"
       - "traefik.http.routers.expo-ops.service=expo-ops"
+      # EXPOOPSMVP-53: sablier가 SSE 스트림을 버퍼링해 /api/sse가 hang → 별도 라우터로 미들웨어 우회
+      # Host+PathPrefix 라우터가 Host-only보다 우선 매칭됨
+      - "traefik.http.routers.expo-ops-sse.rule=Host(`${EXPO_OPS_DOMAIN:-expo-ops.devfor.link}`) && PathPrefix(`/api/sse`)"
+      - "traefik.http.routers.expo-ops-sse.entrypoints=web,websecure"
+      - "traefik.http.routers.expo-ops-sse.tls=true"
+      - "traefik.http.routers.expo-ops-sse.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.expo-ops-sse.service=expo-ops"
       - "traefik.http.services.expo-ops.loadbalancer.server.port=80"
 
 volumes:
