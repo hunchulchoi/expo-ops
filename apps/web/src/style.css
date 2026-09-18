@@ -381,3 +381,14 @@ input[readonly] { color: var(--muted); }
 .timeline li[data-kind="done"] .tl-dot { background: var(--muted); }
 .timeline li[data-kind="cancelled"] .tl-dot { background: var(--danger); }
 .timeline li[data-kind="out"] .tl-dot { background: var(--muted); }
+
+/* DataTable toolbar (EXPOOPSMVP-52) */
+.dt-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.dt-filter { max-width: 220px; }
+.dt-colvis { position: relative; }
+.dt-colvis > button { font-size: 12px; }
+.dt-colmenu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 140px; }
+.dt-colmenu label { display: flex; gap: 6px; align-items: center; font-size: 12px; white-space: nowrap; }
+.data-table th.sortable { cursor: pointer; user-select: none; }
+.dt-sort { color: var(--accent); font-size: 10px; margin-left: 4px; }
+.dt-empty { text-align: center; padding: 18px !important; }

@@ -186,6 +186,45 @@ describe('DataTable (TanStack)', () => {
     await w.setProps({ data: [{ name: 'A' }, { name: 'B' }] });
     expect(w.findAll('tbody tr')).toHaveLength(2);
   });
+
+  const COLS2 = [
+    { accessorKey: 'name', header: 'Name', meta: { label: 'Name' } },
+    { accessorKey: 'status', header: 'Status', meta: { label: 'Status' } },
+  ];
+  const ROWS = [
+    { name: 'Beta', status: 'calling' },
+    { name: 'Alpha', status: 'done' },
+    { name: 'Gamma', status: 'waiting' },
+  ];
+
+  it('sorts asc/desc on header click', async () => {
+    const w = mount(DataTable, { props: { columns: COLS2, data: ROWS } });
+    const th = w.find('th');
+    await th.trigger('click');
+    expect(w.findAll('tbody td')[0].text()).toBe('Alpha');
+    await th.trigger('click');
+    expect(w.findAll('tbody td')[0].text()).toBe('Gamma');
+    expect(w.find('.dt-sort').exists()).toBe(true);
+  });
+
+  it('global filter narrows rows', async () => {
+    const w = mount(DataTable, { props: { columns: COLS2, data: ROWS } });
+    await w.find('input.dt-filter').setValue('alp');
+    expect(w.findAll('tbody tr')).toHaveLength(1);
+    expect(w.text()).toContain('Alpha');
+    await w.find('input.dt-filter').setValue('zzz');
+    expect(w.find('.dt-empty').exists()).toBe(true);
+  });
+
+  it('column visibility toggle hides/shows a column', async () => {
+    const w = mount(DataTable, { props: { columns: COLS2, data: ROWS } });
+    await w.find('.dt-colvis > button').trigger('click');
+    const boxes = w.findAll('.dt-colmenu input[type="checkbox"]');
+    expect(boxes).toHaveLength(2);
+    await boxes[1].setValue(false); // Status 숨김
+    expect(w.findAll('th')).toHaveLength(1);
+    expect(w.findAll('tbody tr')[0].findAll('td')).toHaveLength(1);
+  });
 });
 
 describe('ScanWidget manual input', () => {
@@ -360,16 +399,19 @@ describe('LiveView', () => {
     expect(w.find('table').text()).toContain('최통역');
   });
 
-  it('buyer queue shows per-state hints and call status', async () => {
+  it('buyer queue table shows per-state hints and call status', async () => {
     const w = mountLive();
     await flushPromises();
-    const text = w.find('.queue-grid').text();
+    const queue = w.findAll('table.data-table')[0];
+    const text = queue.text();
     expect(text).toContain('Buyer Wait');
     expect(text).toContain('미출근·퇴근'); // interpOut hint
     expect(text).toContain('매칭 없음'); // noMatch hint
     expect(text).toContain('미지정'); // noInterp hint
     expect(text).toContain('Buyer In');
     expect(text).toContain('호출 중'); // call status chip
+    // 9 buyers 전부 행으로
+    expect(queue.findAll('tbody tr')).toHaveLength(9);
   });
 });
 

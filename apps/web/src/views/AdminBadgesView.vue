@@ -1,6 +1,7 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, h } from 'vue';
 import QRCode from 'qrcode';
+import DataTable from '../components/DataTable.vue';
 import { api } from '../api.js';
 import { t, tx } from '../i18n.js';
 
@@ -18,12 +19,28 @@ onMounted(load);
 function print() {
   window.print();
 }
+
+// EXPOOPSMVP-52: 관리용 표 — 역할·활성 상태 정렬/필터 (인쇄 그리드와 별개)
+const badgeCols = [
+  { accessorKey: 'displayName', header: () => t('ops.cols.name'), meta: { label: t('ops.cols.name') } },
+  {
+    accessorKey: 'role', header: () => t('badges.roleLabel'), meta: { label: t('badges.roleLabel') },
+    cell: ({ getValue }) => tx(`badges.role.${getValue()}`, getValue()),
+  },
+  { accessorKey: 'orgName', header: () => t('badges.org'), meta: { label: t('badges.org') }, cell: ({ getValue }) => getValue() || '—' },
+  { accessorKey: 'publicId', header: () => 'publicId', meta: { tdClass: 'mono', label: 'publicId' }, enableHiding: false },
+  {
+    accessorKey: 'active', header: () => t('ops.cols.status'), meta: { label: t('ops.cols.status') },
+    cell: ({ getValue }) => h('span', { class: `chip ${getValue() ? 'ok' : 'danger'}` }, getValue() ? 'on' : 'off'),
+  },
+];
 </script>
 
 <template>
   <main class="page">
     <h1>{{ t('badges.title') }}</h1>
     <button @click="print">{{ t('badges.print') }}</button>
+    <DataTable :data="badges" :columns="badgeCols" />
     <div class="badge-grid">
       <div v-for="b in badges" :key="b.id" class="badge-card">
         <div class="badge-photo-wrapper">

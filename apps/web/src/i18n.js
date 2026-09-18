@@ -104,8 +104,9 @@ export const MESSAGES = {
       seller: '셀러', buyer: '바이어', interpreter: '통역사', callStatus: '호출 상태', memo: '상담 메모',
       save: '저장', saved: '저장되었습니다.',
     },
+    table: { filter: '필터…', cols: '컬럼', empty: '데이터 없음' },
     badges: {
-      title: '명찰 · QR 관리', print: '인쇄',
+      title: '명찰 · QR 관리', print: '인쇄', roleLabel: '역할', org: '소속',
       role: { interpreter: '통역사', buyer: '바이어', seller: '셀러', staff: '운영' },
     },
     errors: {
@@ -199,8 +200,9 @@ export const MESSAGES = {
       seller: 'Seller', buyer: 'Buyer', interpreter: 'Interpreter', callStatus: 'Call status', memo: 'Consult memo',
       save: 'Save', saved: 'Saved.',
     },
+    table: { filter: 'Filter…', cols: 'Columns', empty: 'No data' },
     badges: {
-      title: 'Badges · QR', print: 'Print',
+      title: 'Badges · QR', print: 'Print', roleLabel: 'Role', org: 'Org',
       role: { interpreter: 'Interpreter', buyer: 'Buyer', seller: 'Seller', staff: 'Staff' },
     },
     errors: {
@@ -294,8 +296,9 @@ export const MESSAGES = {
       seller: 'セラー', buyer: 'バイヤー', interpreter: '通訳', callStatus: '呼出状態', memo: '商談メモ',
       save: '保存', saved: '保存しました。',
     },
+    table: { filter: 'フィルター…', cols: '列', empty: 'データなし' },
     badges: {
-      title: '名札 · QR管理', print: '印刷',
+      title: '名札 · QR管理', print: '印刷', roleLabel: '役割', org: '所属',
       role: { interpreter: '通訳', buyer: 'バイヤー', seller: 'セラー', staff: '運営' },
     },
     errors: {
@@ -389,8 +392,9 @@ export const MESSAGES = {
       seller: '卖家', buyer: '买家', interpreter: '口译', callStatus: '呼叫状态', memo: '洽谈备注',
       save: '保存', saved: '已保存。',
     },
+    table: { filter: '筛选…', cols: '列', empty: '暂无数据' },
     badges: {
-      title: '名牌 · QR管理', print: '打印',
+      title: '名牌 · QR管理', print: '打印', roleLabel: '角色', org: '单位',
       role: { interpreter: '口译', buyer: '买家', seller: '卖家', staff: '运营' },
     },
     errors: {
