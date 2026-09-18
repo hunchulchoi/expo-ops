@@ -62,6 +62,7 @@ npm test                     # 전체 테스트 (api 47 + web 3)
 - 타임라인: `/live`는 도착/퇴근 + 콜 {createdAt,answeredAt,updatedAt}로 도착→호출→응답→상담/완료/취소 이벤트를 재구성 (epoch 정렬, 동시각은 발생 순). consulting→done 같은 중간 전이 시각은 별도 이력 테이블 없이 유실됨 — MVP 한계로 허용.
 - 표(EXPOOPSMVP-52): 모든 목록 표는 TanStack Vue Table v8 — `DataTable.vue` 래퍼가 정렬(헤더 클릭)·전역 필터(표시 문자열 기준 accessor)·컬럼 표시/숨김(체크박스, `meta.labelKey` 라벨) 제공. 대상: `/live` 출석 명단·바이어 큐·호출 관리, `/admin/badges` 명찰 관리. 타임라인·인쇄용 QR 그리드·개인 카드는 비표 UI 유지. actions 열은 sorting/hiding/globalFilter 비활성.
 - 출결 요약: 통역사 기준 출근/퇴근/지각/미출근 분리 집계, records는 통역사 기록만, 바이어 도착은 buyerArrivals로 별도 집계.
+- 자동 시연(EXPOOPSMVP-54): 서버측 플레이어가 결정적 시나리오를 4초 간격으로 재생 — 리시드 → 최통역 출근 → Beta 도착/호출 → 응답 → 상담 → 완료 → 퇴근 → 루프. 실제 도메인 함수(arriveBuyer/answerCall/transitionCall/recordAttendance) 경유해 SSE 정상 emit. 트리거: `/live?demo=1`(POST /api/demo/start) 또는 `DEMO_AUTO=1` 부팅. `/api/demo` GET=상태, POST start/stop. 배너에서 일시정지/재개. DEMO_STEP_MS로 간격 조정.
 - SSE: 재연결 시 클라이언트가 전체 상태 재조회(onopen → resync). 죽은 소켓 write는 제거.
 - 모든 화면에 샘플 데이터 고지 배너.
 

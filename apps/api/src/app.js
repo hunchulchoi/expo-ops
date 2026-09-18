@@ -314,6 +314,36 @@ export function createApp(db) {
   });
 
   // --- buyer arrive ---
+  // 바이어 도착 + 호출 생성 (트랜잭션) — 스캔 라우트와 데모 플레이어가 공용 사용
+  function arriveBuyer({ event, badge, match }) {
+    const callId = randomUUID();
+    const arrivalId = randomUUID();
+    const ts = now();
+    db.exec('BEGIN');
+    try {
+      db.prepare('INSERT INTO attendance_records (id,event_id,badge_id,type,scanned_at,is_late) VALUES (?,?,?,?,?,0)')
+        .run(arrivalId, event.id, badge.id, 'check_in', ts);
+      db.prepare('INSERT INTO calls (id,event_id,match_id,buyer_badge_id,interpreter_badge_id,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)')
+        .run(callId, event.id, match.id, badge.id, match.interpreter_badge_id, 'calling', ts, ts);
+      db.exec('COMMIT');
+    } catch (e2) {
+      db.exec('ROLLBACK');
+      throw e2;
+    }
+    const arrival = db.prepare('SELECT * FROM attendance_records WHERE id=?').get(arrivalId);
+    const payload = callWithNames(db.prepare('SELECT * FROM calls WHERE id=?').get(callId));
+    sse.broadcast('attendance.updated', attendanceJson(arrival));
+    sse.broadcast('call.updated', payload);
+    return { arrival, payload };
+  }
+
+  function answerCall(call) {
+    db.prepare('UPDATE calls SET status=?, answered_at=?, updated_at=? WHERE id=?').run('answered', now(), now(), call.id);
+    const row = db.prepare('SELECT * FROM calls WHERE id=?').get(call.id);
+    sse.broadcast('call.updated', callWithNames(row));
+    return row;
+  }
+
   app.post('/api/scan/buyer-arrive', (req, res, next) => {
     try {
       const { badge, event } = resolveBadge(extractPublicId(req.body), { role: 'buyer' });
@@ -322,24 +352,7 @@ export function createApp(db) {
       if (!match) throw err.matchNotFound();
       // EXPOOPSMVP-42: 출근 중(현장) 통역사에게만 호출 배정
       if (lastAttendance(match.interpreter_badge_id)?.type !== 'check_in') throw err.interpreterAbsent();
-      const callId = randomUUID();
-      const arrivalId = randomUUID();
-      const ts = now();
-      db.exec('BEGIN');
-      try {
-        db.prepare('INSERT INTO attendance_records (id,event_id,badge_id,type,scanned_at,is_late) VALUES (?,?,?,?,?,0)')
-          .run(arrivalId, event.id, badge.id, 'check_in', ts);
-        db.prepare('INSERT INTO calls (id,event_id,match_id,buyer_badge_id,interpreter_badge_id,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)')
-          .run(callId, event.id, match.id, badge.id, match.interpreter_badge_id, 'calling', ts, ts);
-        db.exec('COMMIT');
-      } catch (e2) {
-        db.exec('ROLLBACK');
-        throw e2;
-      }
-      const arrival = db.prepare('SELECT * FROM attendance_records WHERE id=?').get(arrivalId);
-      const payload = callWithNames(db.prepare('SELECT * FROM calls WHERE id=?').get(callId));
-      sse.broadcast('attendance.updated', attendanceJson(arrival));
-      sse.broadcast('call.updated', payload);
+      const { arrival, payload } = arriveBuyer({ event, badge, match });
       res.status(201).json({
         arrivedAt: arrival.scanned_at,
         buyer: badgeJson(badge),
@@ -369,10 +382,7 @@ export function createApp(db) {
       if (!call) throw err.callNotFound();
       if (call.status === 'answered' || call.status === 'consulting' || call.status === 'done') throw err.alreadyAnswered();
       if (call.status === 'cancelled') throw err.invalidTransition();
-      db.prepare('UPDATE calls SET status=?, answered_at=?, updated_at=? WHERE id=?').run('answered', now(), now(), call.id);
-      const row = db.prepare('SELECT * FROM calls WHERE id=?').get(call.id);
-      res.json(callWithNames(row));
-      sse.broadcast('call.updated', callWithNames(row));
+      res.json(callWithNames(answerCall(call)));
     } catch (e) { next(e); }
   });
 
@@ -426,6 +436,84 @@ export function createApp(db) {
 
   // --- SSE ---
   app.get('/api/sse', sse.subscribe);
+
+  // --- EXPOOPSMVP-54: 자동 시연 플레이어 ---
+  // 결정적 시나리오를 서버가 재생 — 실제 도메인 함수 경유해 attendance/call.updated SSE emit
+  // 트리거는 ?demo=1 클라이언트의 POST /api/demo/start 또는 DEMO_AUTO=1 부팅
+  const DEMO_STEP_MS = Number(process.env.DEMO_STEP_MS) || 4000;
+  const demoBadge = (displayName, role) =>
+    db.prepare('SELECT * FROM badges WHERE display_name=? AND role=? AND event_id=?')
+      .get(displayName, role, currentEvent()?.id ?? '');
+  const latestCallOf = (badgeId) =>
+    db.prepare('SELECT * FROM calls WHERE buyer_badge_id=? ORDER BY created_at DESC LIMIT 1').get(badgeId);
+  const demoMatch = (badgeId) =>
+    db.prepare('SELECT * FROM matches WHERE buyer_badge_id=? AND event_id=?').get(badgeId, currentEvent()?.id ?? '');
+
+  const demoCheckIn = (name) => {
+    const badge = demoBadge(name, 'interpreter');
+    if (badge) recordAttendance({ event: currentEvent(), badge, type: 'check_in', scannedAt: now() });
+  };
+  const demoCheckOut = (name) => {
+    const badge = demoBadge(name, 'interpreter');
+    if (badge && lastAttendance(badge.id)?.type === 'check_in') {
+      recordAttendance({ event: currentEvent(), badge, type: 'check_out', scannedAt: now() });
+    }
+  };
+  const demoArrive = (name) => {
+    const badge = demoBadge(name, 'buyer');
+    const match = badge && demoMatch(badge.id);
+    if (match && !lastAttendance(badge.id)) arriveBuyer({ event: currentEvent(), badge, match });
+  };
+  const demoCallStep = (name, fn) => {
+    const badge = demoBadge(name, 'buyer');
+    const call = badge && latestCallOf(badge.id);
+    if (call) fn(call);
+  };
+
+  // 한 사이클: 미출근 통역사 출근 → 바이어 도착 → 호출 → 응답 → 상담 → 완료 → 퇴근 → 루프(리시드)
+  const DEMO_STEPS = [
+    () => demoCheckIn('최통역'),
+    () => demoArrive('Buyer Beta'),
+    () => demoCallStep('Buyer Beta', answerCall),
+    () => demoCallStep('Buyer Beta', (c) => transitionCall(c, 'consulting')),
+    () => demoCallStep('Buyer Beta', (c) => transitionCall(c, 'done')),
+    () => demoCheckOut('박통역'),
+    () => demoCheckIn('이통역'), // 퇴근 후 재입장
+  ];
+
+  let demoTimer = null;
+  function demoReset() {
+    seedSampleData(db, { live: true });
+    sse.broadcast('attendance.updated', { reset: true });
+    sse.broadcast('call.updated', { reset: true });
+  }
+  function demoStart() {
+    if (demoTimer) return;
+    demoReset();
+    let i = 0;
+    const tick = () => {
+      if (i >= DEMO_STEPS.length) {
+        demoReset();
+        i = 0;
+      } else {
+        try { DEMO_STEPS[i](); } catch (e) { console.error('demo step', i, e.message); }
+        i += 1;
+      }
+      demoTimer = setTimeout(tick, DEMO_STEP_MS);
+      if (demoTimer.unref) demoTimer.unref();
+    };
+    demoTimer = setTimeout(tick, DEMO_STEP_MS);
+    if (demoTimer.unref) demoTimer.unref();
+  }
+  function demoStop() {
+    clearTimeout(demoTimer);
+    demoTimer = null;
+  }
+
+  app.get('/api/demo', (req, res) => res.json({ running: !!demoTimer, stepMs: DEMO_STEP_MS }));
+  app.post('/api/demo/start', (req, res) => { demoStart(); res.json({ running: true }); });
+  app.post('/api/demo/stop', (req, res) => { demoStop(); res.json({ running: false }); });
+  if (process.env.DEMO_AUTO === '1') demoStart();
 
   app.use(errorHandler);
   return app;

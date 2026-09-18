@@ -75,6 +75,7 @@ export const MESSAGES = {
     live: {
       title: '현장 화면', timeline: '타임라인', buyerArrivals: '바이어 도착',
       ev: { arrived: '도착', called: '호출', answered: '응답', out: '퇴근' },
+      demo: { playing: '자동 시연 중', paused: '자동 시연 일시정지', pause: '일시정지', resume: '재개' },
     },
     board: {
       interpreters: '통역사', buyers: '바이어 도착 큐',
@@ -172,6 +173,7 @@ export const MESSAGES = {
     live: {
       title: 'Live Floor', timeline: 'Timeline', buyerArrivals: 'Buyer arrivals',
       ev: { arrived: 'arrived', called: 'called', answered: 'answered', out: 'checked out' },
+      demo: { playing: 'Auto demo running', paused: 'Auto demo paused', pause: 'Pause', resume: 'Resume' },
     },
     board: {
       interpreters: 'Interpreters', buyers: 'Buyer Arrival Queue',
@@ -269,6 +271,7 @@ export const MESSAGES = {
     live: {
       title: '現場画面', timeline: 'タイムライン', buyerArrivals: 'バイヤー到着',
       ev: { arrived: '到着', called: '呼出', answered: '応答', out: '退勤' },
+      demo: { playing: '自動デモ再生中', paused: '自動デモ 一時停止中', pause: '一時停止', resume: '再開' },
     },
     board: {
       interpreters: '通訳', buyers: 'バイヤー到着キュー',
@@ -366,6 +369,7 @@ export const MESSAGES = {
     live: {
       title: '现场画面', timeline: '时间线', buyerArrivals: '买家到达',
       ev: { arrived: '到达', called: '呼叫', answered: '应答', out: '签退' },
+      demo: { playing: '自动演示进行中', paused: '自动演示已暂停', pause: '暂停', resume: '继续' },
     },
     board: {
       interpreters: '口译', buyers: '买家到达队列',

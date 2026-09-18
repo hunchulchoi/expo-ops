@@ -481,6 +481,30 @@ describe('LiveView', () => {
     expect(api.post).toHaveBeenCalledWith('/api/calls/c1/transition', { to: 'cancelled' });
   });
 
+  it('?demo=1 starts server demo player and shows pause banner', async () => {
+    mockRouteQuery.value = { demo: '1' };
+    try {
+      const w = mountLive();
+      await flushPromises();
+      expect(api.post).toHaveBeenCalledWith('/api/demo/start');
+      const banner = w.find('.demo-live-banner');
+      expect(banner.exists()).toBe(true);
+      expect(banner.text()).toContain('자동 시연 중');
+      await banner.find('button').trigger('click');
+      expect(api.post).toHaveBeenCalledWith('/api/demo/stop');
+      expect(banner.text()).toContain('일시정지');
+    } finally {
+      mockRouteQuery.value = {};
+    }
+  });
+
+  it('no demo flag → no autoplay call, no banner', async () => {
+    const w = mountLive();
+    await flushPromises();
+    expect(api.post).not.toHaveBeenCalledWith('/api/demo/start');
+    expect(w.find('.demo-live-banner').exists()).toBe(false);
+  });
+
   it('interpreter edit opens modal and patches the record', async () => {
     const w = mountLive();
     await flushPromises();

@@ -2,6 +2,7 @@
 // EXPOOPSMVP-51: 사람 보드 + 운영 본부 + 호출 모니터 통합 현장 화면
 // 상단 숫자 스트립 + 도착→호출→응답→상담→완료 타임라인 + 명단/큐/호출 관리
 import { ref, computed, h, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
 import { api } from '../api.js';
 import { useSse } from '../useSse.js';
 import { fmtClock } from '../fmt.js';
@@ -23,6 +24,15 @@ const TABS = [
 const editForm = ref({});
 const message = ref('');
 
+// EXPOOPSMVP-54: ?demo=1 접속 시 서버 자동 시연 플레이어 시작 — 배너 + 일시정지/재개
+const route = useRoute();
+const demoActive = ref(route.query.demo === '1');
+const demoRunning = ref(false);
+async function toggleDemo() {
+  await api.post(demoRunning.value ? '/api/demo/stop' : '/api/demo/start');
+  demoRunning.value = !demoRunning.value;
+}
+
 async function load() {
   [summary.value, board.value, calls.value] = await Promise.all([
     api.get('/api/attendance/summary'),
@@ -30,7 +40,13 @@ async function load() {
     api.get('/api/calls'),
   ]);
 }
-onMounted(load);
+onMounted(async () => {
+  if (demoActive.value) {
+    await api.post('/api/demo/start');
+    demoRunning.value = true;
+  }
+  await load();
+});
 const { connected, mode: sseMode } = useSse({ 'attendance.updated': load, 'call.updated': load }, load);
 
 // --- 타임라인: 출결 + 바이어 도착 + 호출 전이를 시간순으로 ---
@@ -212,6 +228,11 @@ async function saveEdit() {
       <div class="stat accent"><b>{{ arrived.length }}/{{ buyers.length }}</b><span>{{ t('live.buyerArrivals') }}</span></div>
     </div>
     <p v-if="message" class="ok">{{ tx(message, message) }}</p>
+
+    <div v-if="demoActive" class="demo-live-banner">
+      <span>{{ demoRunning ? t('live.demo.playing') : t('live.demo.paused') }}</span>
+      <button @click="toggleDemo">{{ demoRunning ? t('live.demo.pause') : t('live.demo.resume') }}</button>
+    </div>
 
     <div class="mode-tabs live-tabs">
       <button v-for="[k, label] in TABS" :key="k" :class="{ active: tab === k }" @click="tab = k">{{ t(label) }}</button>
