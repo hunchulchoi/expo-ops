@@ -364,7 +364,7 @@ describe('LiveView', () => {
   };
   const BOARD = {
     interpreters: [
-      { badge: { id: 'i1', displayName: '김통역' }, status: 'in', arrivedAt: '2026-10-29T09:00:00+09:00', isLate: false, recordId: 'r1' },
+      { badge: { id: 'i1', displayName: '김통역', avatarUrl: '/avatars/interp-0.jpg' }, status: 'in', arrivedAt: '2026-10-29T09:00:00+09:00', isLate: false, recordId: 'r1' },
       { badge: { id: 'i2', displayName: '박통역' }, status: 'in', arrivedAt: '2026-10-29T10:30:00+09:00', isLate: true },
       { badge: { id: 'i3', displayName: '이통역' }, status: 'out', arrivedAt: '2026-10-29T09:00:00+09:00', leftAt: '2026-10-29T18:00:00+09:00' },
       { badge: { id: 'i4', displayName: '최통역' }, status: 'absent' },
@@ -425,10 +425,17 @@ describe('LiveView', () => {
     expect(items[fastIdx + 2]).toContain('호출');
     // Z vs +09:00 혼합도 epoch 순 정렬 — 같은 순간이면 먼저 push된 도착이 상태 전이 뒤
     expect(items[fastIdx + 3]).toContain('한통역 도착');
+    // 타임라인 사람 이벤트에 아바타
+    expect(w.find('.timeline .tl-label img.avatar-xs').exists()).toBe(true);
     // 기본 탭은 타임라인 — 명단은 탭 전환 후
     expect(w.find('table').exists()).toBe(false);
     await w.findAll('.live-tabs button')[1].trigger('click');
-    expect(w.find('table').text()).toContain('최통역');
+    const tbl = w.find('table');
+    expect(tbl.text()).toContain('최통역');
+    // avatarUrl 있는 사람은 이름 옆에 아바타, 없으면 텍스트만
+    const cells = tbl.findAll('.table-person');
+    expect(cells[0].find('img.avatar-xs').exists()).toBe(true);
+    expect(cells[1].find('img.avatar-xs').exists()).toBe(false);
   });
 
   it('tabs switch sections — default timeline, tables hidden until tab picked', async () => {

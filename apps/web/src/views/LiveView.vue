@@ -6,6 +6,7 @@ import { api } from '../api.js';
 import { useSse } from '../useSse.js';
 import { fmtClock } from '../fmt.js';
 import { t, tx } from '../i18n.js';
+import { avatarImg, personCell } from '../person.js';
 import DataTable from '../components/DataTable.vue';
 
 const summary = ref(null);
@@ -36,22 +37,22 @@ const { connected, mode: sseMode } = useSse({ 'attendance.updated': load, 'call.
 const timeline = computed(() => {
   const ev = [];
   let seq = 0;
-  const push = (at, kind, label, late = false) => ev.push({ at, kind, label, late, seq: seq++ });
+  const push = (at, kind, label, late = false, badge = null) => ev.push({ at, kind, label, late, badge, seq: seq++ });
   for (const p of board.value?.interpreters ?? []) {
-    if (p.arrivedAt) push(p.arrivedAt, 'arrive', `${p.badge.displayName} ${t('live.ev.arrived')}`, p.isLate);
-    if (p.leftAt) push(p.leftAt, 'out', `${p.badge.displayName} ${t('live.ev.out')}`);
+    if (p.arrivedAt) push(p.arrivedAt, 'arrive', `${p.badge.displayName} ${t('live.ev.arrived')}`, p.isLate, p.badge);
+    if (p.leftAt) push(p.leftAt, 'out', `${p.badge.displayName} ${t('live.ev.out')}`, false, p.badge);
   }
   for (const b of board.value?.buyers ?? []) {
     const name = b.badge.displayName;
     const interp = b.match?.interpreter?.displayName ?? '-';
-    if (b.arrivedAt) push(b.arrivedAt, 'arrive', `${name} ${t('live.ev.arrived')}`);
+    if (b.arrivedAt) push(b.arrivedAt, 'arrive', `${name} ${t('live.ev.arrived')}`, false, b.badge);
     const c = b.call;
     if (!c) continue;
     const statusLabel = tx(`ops.callStatus.${c.status}`, c.status);
-    if (c.status === 'waiting') push(c.createdAt, 'waiting', `${name} ${statusLabel}`);
-    else push(c.createdAt, 'call', `${name} → ${interp} ${t('live.ev.called')}`);
-    if (c.answeredAt) push(c.answeredAt, 'answered', `${name} · ${interp} ${t('live.ev.answered')}`);
-    if (!['waiting', 'calling', 'answered'].includes(c.status)) push(c.updatedAt, c.status, `${name} ${statusLabel}`);
+    if (c.status === 'waiting') push(c.createdAt, 'waiting', `${name} ${statusLabel}`, false, b.badge);
+    else push(c.createdAt, 'call', `${name} → ${interp} ${t('live.ev.called')}`, false, b.badge);
+    if (c.answeredAt) push(c.answeredAt, 'answered', `${name} · ${interp} ${t('live.ev.answered')}`, false, b.badge);
+    if (!['waiting', 'calling', 'answered'].includes(c.status)) push(c.updatedAt, c.status, `${name} ${statusLabel}`, false, b.badge);
   }
   // 혼합 타임존(+09:00 seed / Z runtime) 대비 epoch 비교 + 동시각 seq 타이브레이크
   const ts = (e) => Date.parse(e.at) || 0;
@@ -82,12 +83,6 @@ const PERSON_STATUS = {
   in: () => chip('ok', t('ops.checkin')),
   out: () => chip('', t('ops.checkout')),
 };
-
-const personCell = (b) =>
-  h('div', { class: 'table-person' }, [
-    b?.avatarUrl ? h('img', { src: b.avatarUrl, alt: b.displayName, class: 'avatar-xs' }) : null,
-    h('span', b?.displayName ?? '-'),
-  ]);
 
 const attendanceCols = [
   {
@@ -145,7 +140,11 @@ const queueCols = [
   { id: 'buyer', accessorFn: (b) => b.badge?.displayName, header: () => t('ops.callCols.buyer'), meta: { labelKey: 'ops.callCols.buyer' }, enableHiding: false, cell: ({ row }) => personCell(row.original.badge) },
   {
     id: 'match', accessorFn: (b) => matchLine(b), header: () => t('desk.interpreter'), meta: { labelKey: 'desk.interpreter' },
-    cell: ({ getValue }) => getValue() || '—',
+    cell: ({ row }) =>
+      h('div', { class: 'table-person' }, [
+        avatarImg(row.original.match?.interpreter),
+        h('span', matchLine(row.original) || '—'),
+      ]),
   },
   {
     // 필터가 표시 문자열에 맞게 동작하도록 accessor에 힌트 텍스트도 포함
@@ -222,7 +221,7 @@ async function saveEdit() {
         <li v-for="(e, i) in timeline" :key="i" :data-kind="e.kind">
           <span class="tl-time mono">{{ fmtClock(e.at) }}</span>
           <span class="tl-dot"></span>
-          <span class="tl-label">{{ e.label }}<em v-if="e.late" class="chip danger">{{ t('ops.late') }}</em></span>
+          <span class="tl-label"><img v-if="e.badge?.avatarUrl" :src="e.badge.avatarUrl" :alt="e.badge.displayName" class="avatar-xs" />{{ e.label }}<em v-if="e.late" class="chip danger">{{ t('ops.late') }}</em></span>
         </li>
         <li v-if="board && !timeline.length" class="muted">{{ t('board.empty') }}</li>
       </ol>
@@ -237,7 +236,7 @@ async function saveEdit() {
 
     <div v-if="editing" class="modal" @click.self="editing = null">
       <div class="modal-box">
-        <h3>{{ t('ops.editTitle') }} — {{ editing.badge?.displayName }}</h3>
+        <h3 class="table-person"><img v-if="editing.badge?.avatarUrl" :src="editing.badge.avatarUrl" :alt="editing.badge.displayName" class="avatar-sm" />{{ t('ops.editTitle') }} — {{ editing.badge?.displayName }}</h3>
         <label>{{ t('ops.scanTime') }} <input v-model="editForm.scannedAt" /></label>
         <label><input type="checkbox" v-model="editForm.isLate" /> {{ t('ops.late') }}</label>
         <label>{{ t('ops.memo') }} <input v-model="editForm.note" /></label>

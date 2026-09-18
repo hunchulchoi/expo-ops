@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import DataTable from '../components/DataTable.vue';
 import { api } from '../api.js';
 import { t, tx } from '../i18n.js';
+import { personCell } from '../person.js';
 
 const badges = ref([]);
 
@@ -22,7 +23,7 @@ function print() {
 
 // EXPOOPSMVP-52: 관리용 표 — 역할·활성 상태 정렬/필터 (인쇄 그리드와 별개)
 const badgeCols = [
-  { accessorKey: 'displayName', header: () => t('ops.cols.name'), meta: { labelKey: 'ops.cols.name' }, enableHiding: false },
+  { accessorKey: 'displayName', header: () => t('ops.cols.name'), meta: { labelKey: 'ops.cols.name' }, enableHiding: false, cell: ({ row }) => personCell(row.original) },
   {
     // 로케일 문자열로 접근 — 필터가 표시 라벨과 일치
     id: 'role', accessorFn: (b) => tx(`badges.role.${b.role}`, b.role), header: () => t('badges.roleLabel'), meta: { labelKey: 'badges.roleLabel' },
