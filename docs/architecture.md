@@ -60,6 +60,7 @@ npm test                     # 전체 테스트 (api 47 + web 3)
 - 라이브 시드: `POST /api/seed`·seed-cli는 live 상태(출결·바이어 도착·전 상태 콜)까지 재현. 테스트용 `seedSampleData(db)` 기본은 구조 데이터만.
 - 화면(EXPOOPSMVP-51): `/scan`(출퇴근·바이어·셀러 4모드, `?mode=`로 초기 모드 지정), `/live`(숫자 스트립+타임라인+명단·큐·호출), `/interpreter`, `/admin/badges`. 구 경로는 리다이렉트 — `/consult`는 `/scan?mode=seller`.
 - 타임라인: `/live`는 도착/퇴근 + 콜 {createdAt,answeredAt,updatedAt}로 도착→호출→응답→상담/완료/취소 이벤트를 재구성 (epoch 정렬, 동시각은 발생 순). consulting→done 같은 중간 전이 시각은 별도 이력 테이블 없이 유실됨 — MVP 한계로 허용.
+- 표(EXPOOPSMVP-52): 모든 목록 표는 TanStack Vue Table v8 — `DataTable.vue` 래퍼가 정렬(헤더 클릭)·전역 필터(표시 문자열 기준 accessor)·컬럼 표시/숨김(체크박스, `meta.labelKey` 라벨) 제공. 대상: `/live` 출석 명단·바이어 큐·호출 관리, `/admin/badges` 명찰 관리. 타임라인·인쇄용 QR 그리드·개인 카드는 비표 UI 유지. actions 열은 sorting/hiding/globalFilter 비활성.
 - 출결 요약: 통역사 기준 출근/퇴근/지각/미출근 분리 집계, records는 통역사 기록만, 바이어 도착은 buyerArrivals로 별도 집계.
 - SSE: 재연결 시 클라이언트가 전체 상태 재조회(onopen → resync). 죽은 소켓 write는 제거.
 - 모든 화면에 샘플 데이터 고지 배너.

@@ -54,8 +54,9 @@ npm run dev -w apps/web &                  # :5173
 
 - `apps/api`: 63 tests — 스키마, publicId, 시드(+라이브 상태 재현), 명찰, 출퇴근/지각/정정, 요약,
   사람 보드, 바이어 도착/예외, 호출 상태머신, 셀러 초안, SSE 브로드캐스트, E2E 정상+예외 4종
-- `apps/web`: 33 tests — 라우트·리다이렉트, 헤더/배너, i18n 4로케일, DataTable, 스캔 위젯,
-  ScanView 4모드(가이드·힌트·초안), LiveView(타임라인·큐·명단), 홈 가이드
+- `apps/web`: 42 tests — 라우트·리다이렉트, 헤더/배너, i18n 4로케일, DataTable(정렬·필터·컬럼 숨김),
+  스캔 위젯, ScanView 4모드(가이드·힌트·초안), LiveView(타임라인·큐·명단·호출 취소·정정),
+  AdminBadges 표, 홈 가이드
 
 실행: `npm test` → 전체 통과 확인됨 (2026-09-17).
 
@@ -65,4 +66,4 @@ npm run dev -w apps/web &                  # :5173
 - M1 (3,4): 명찰/QR + 출퇴근/지각/정정/현황판 — badges·attendance API + /admin/badges·/scan·/live
 - M2 (5,6): 바이어 도착/매칭/호출/응답 — buyer-arrive·calls API + /scan·/live·/interpreter
 - M3 (7,8): 셀러 초안 + E2E/예외/문서 — seller API + /scan + e2e.test + 본 문서
-- 후속 (40~51): 인프라·SSE·매칭가드·Night Ops·i18n·사람 보드·라이브 시드·화면 통합
+- 후속 (40~52): 인프라·SSE·매칭가드·Night Ops·i18n·사람 보드·라이브 시드·화면 통합
