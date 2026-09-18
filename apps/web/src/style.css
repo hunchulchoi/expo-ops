@@ -341,6 +341,17 @@ input[readonly] { color: var(--muted); }
 .rc-profile-row { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
 .rc-profile-info { display: flex; flex-direction: column; gap: 2px; }
 
+/* 통역사 선택 버튼 */
+.interp-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 14px 0; }
+.interp-pick {
+  display: flex; align-items: center; gap: 12px; text-align: left;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 12px 14px; cursor: pointer; transition: border-color .15s, box-shadow .15s;
+}
+.interp-pick:hover { border-color: var(--accent); }
+.interp-pick.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 4px 14px rgba(245, 158, 11, 0.15); }
+.interp-pick-name { display: flex; flex-direction: column; min-width: 0; }
+
 @media print {
   body { background: #fff; }
   .sample-banner, button, .live-dot, .dt-toolbar, .data-table { display: none; }

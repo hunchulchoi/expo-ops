@@ -97,6 +97,7 @@ export const MESSAGES = {
     },
     interpreter: {
       title: '통역사 응답 화면', select: '통역사 선택', pick: '선택하세요',
+      guide: '본인 이름을 누르세요. 바이어 호출이 오면 카드가 뜹니다 — 응답 → 상담 시작 순으로 진행하세요.',
       none: '현재 호출이 없습니다.', buyer: '바이어',
       answer: '응답하기', answered: '응답했습니다.', startConsult: '상담 시작', cancel: '호출 취소', cancelled: '호출이 취소되었습니다.',
     },
@@ -193,6 +194,7 @@ export const MESSAGES = {
     },
     interpreter: {
       title: 'Interpreter response', select: 'Select interpreter', pick: 'Choose one',
+      guide: 'Tap your name. When a buyer call arrives, a card appears — Answer → Start consult.',
       none: 'No calls right now.', buyer: 'Buyer',
       answer: 'Answer', answered: 'Answered.', startConsult: 'Start consult', cancel: 'Cancel call', cancelled: 'Call cancelled.',
     },
@@ -289,6 +291,7 @@ export const MESSAGES = {
     },
     interpreter: {
       title: '通訳 応答画面', select: '通訳を選択', pick: '選択してください',
+      guide: 'ご自身の名前をタップしてください。バイヤーの呼出が来るとカードが表示されます — 応答 → 商談開始の順です。',
       none: '現在の呼出はありません。', buyer: 'バイヤー',
       answer: '応答する', answered: '応答しました。', startConsult: '商談開始', cancel: '呼出キャンセル', cancelled: '呼出をキャンセルしました。',
     },
@@ -385,6 +388,7 @@ export const MESSAGES = {
     },
     interpreter: {
       title: '口译应答界面', select: '选择口译员', pick: '请选择',
+      guide: '请点击您的姓名。买家呼叫到达时会显示卡片 — 依次点击“应答”→“开始洽谈”。',
       none: '当前没有呼叫。', buyer: '买家',
       answer: '应答', answered: '已应答。', startConsult: '开始洽谈', cancel: '取消呼叫', cancelled: '呼叫已取消。',
     },

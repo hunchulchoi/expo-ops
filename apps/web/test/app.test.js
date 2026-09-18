@@ -10,6 +10,7 @@ import ScanView from '../src/views/ScanView.vue';
 import LiveView from '../src/views/LiveView.vue';
 import HomeView from '../src/views/HomeView.vue';
 import AdminBadgesView from '../src/views/AdminBadgesView.vue';
+import InterpreterView from '../src/views/InterpreterView.vue';
 import DataTable from '../src/components/DataTable.vue';
 
 const { mockRouteQuery } = vi.hoisted(() => ({ mockRouteQuery: { value: {} } }));
@@ -502,6 +503,47 @@ describe('HomeView', () => {
     expect(w.find('.cta').exists()).toBe(true);
     expect(w.text()).toContain('현장 화면');
     expect(w.findAll('.role-card')).toHaveLength(4);
+  });
+});
+
+describe('InterpreterView', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('person picker buttons select interpreter and show guide + calls', async () => {
+    api.get.mockImplementation((url) =>
+      Promise.resolve(
+        url.startsWith('/api/badges')
+          ? [
+              { id: 'i1', role: 'interpreter', displayName: '김통역', nameEn: 'Grace Kim', orgName: '통역팀', avatarUrl: '/avatars/interp-0.jpg' },
+              { id: 'i2', role: 'interpreter', displayName: '박통역' },
+            ]
+          : [
+              { id: 'c1', buyer: { displayName: 'Buyer In' }, interpreter: { id: 'i1', displayName: '김통역' }, slotLabel: 'SLOT 2', status: 'calling' },
+              { id: 'c2', buyer: { displayName: 'Buyer X' }, interpreter: { id: 'i2', displayName: '박통역' }, status: 'consulting' },
+            ]
+      )
+    );
+    const w = mount(InterpreterView);
+    await flushPromises();
+    // 가이드 문구 + 버튼 피커 (셀렉트 아님)
+    expect(w.text()).toContain('본인 이름을 누르세요');
+    expect(w.find('select').exists()).toBe(false);
+    const picks = w.findAll('.interp-pick');
+    expect(picks).toHaveLength(2);
+    expect(picks[0].find('img.avatar-md').exists()).toBe(true);
+    expect(picks[0].text()).toContain('Grace Kim');
+    // 선택 전에는 카드 없음, 클릭 후 본인 호출만
+    expect(w.findAll('.result-card')).toHaveLength(0);
+    await picks[0].trigger('click');
+    expect(picks[0].classes()).toContain('active');
+    const cards = w.findAll('.result-card');
+    expect(cards).toHaveLength(1);
+    expect(cards[0].text()).toContain('Buyer In');
+    // 응답 버튼 → answer API
+    api.post.mockResolvedValue({});
+    await cards[0].find('button.primary').trigger('click');
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledWith('/api/calls/c1/answer');
   });
 });
 

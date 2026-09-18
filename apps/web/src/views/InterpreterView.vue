@@ -10,8 +10,6 @@ const selected = ref('');
 const error = ref(null);
 const info = ref('');
 
-const currentInterp = computed(() => interpreters.value.find((b) => b.id === selected.value));
-
 const myCalls = computed(() =>
   calls.value.filter((c) => c.interpreter?.id === selected.value && !['done', 'cancelled'].includes(c.status))
 );
@@ -63,19 +61,21 @@ async function cancel(call) {
 <template>
   <main class="page">
     <h1>{{ t('interpreter.title') }}</h1>
-    <label class="field">
-      {{ t('interpreter.select') }}
-      <select v-model="selected">
-        <option value="">{{ t('interpreter.pick') }}</option>
-        <option v-for="b in interpreters" :key="b.id" :value="b.id">{{ b.displayName }}{{ b.nameEn ? ` (${b.nameEn})` : '' }}</option>
-      </select>
-    </label>
-    <div v-if="currentInterp" class="profile-preview">
-      <img v-if="currentInterp.avatarUrl" :src="currentInterp.avatarUrl" :alt="currentInterp.displayName" class="avatar-md" />
-      <div>
-        <strong>{{ currentInterp.displayName }}<span v-if="currentInterp.nameEn" class="person-en"> {{ currentInterp.nameEn }}</span></strong>
-        <span v-if="currentInterp.orgName" class="muted small-org">{{ currentInterp.orgName }}</span>
-      </div>
+    <p class="muted">{{ t('interpreter.guide') }}</p>
+    <div class="interp-picker">
+      <button
+        v-for="b in interpreters" :key="b.id"
+        class="interp-pick" :class="{ active: selected === b.id }"
+        @click="selected = b.id"
+      >
+        <img v-if="b.avatarUrl" :src="b.avatarUrl" :alt="b.displayName" class="avatar-md" />
+        <span v-else class="badge-photo-placeholder avatar-md">{{ b.displayName.slice(0, 1) }}</span>
+        <span class="interp-pick-name">
+          <b>{{ b.displayName }}</b>
+          <span v-if="b.nameEn" class="person-en">{{ b.nameEn }}</span>
+          <small v-if="b.orgName" class="muted">{{ b.orgName }}</small>
+        </span>
+      </button>
     </div>
     <p v-if="error" class="error">{{ tx(`errors.${error.code}`, error.message) }}</p>
     <p v-if="info" class="ok">{{ t(info) }}</p>
