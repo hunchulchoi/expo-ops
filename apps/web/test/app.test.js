@@ -425,14 +425,29 @@ describe('LiveView', () => {
     expect(items[fastIdx + 2]).toContain('호출');
     // Z vs +09:00 혼합도 epoch 순 정렬 — 같은 순간이면 먼저 push된 도착이 상태 전이 뒤
     expect(items[fastIdx + 3]).toContain('한통역 도착');
-    // 이름 출결 목록 (#49)
+    // 기본 탭은 타임라인 — 명단은 탭 전환 후
+    expect(w.find('table').exists()).toBe(false);
+    await w.findAll('.live-tabs button')[1].trigger('click');
     expect(w.find('table').text()).toContain('최통역');
+  });
+
+  it('tabs switch sections — default timeline, tables hidden until tab picked', async () => {
+    const w = mountLive();
+    await flushPromises();
+    const btns = w.findAll('.live-tabs button');
+    expect(btns).toHaveLength(4);
+    expect(btns[0].classes()).toContain('active');
+    await btns[2].trigger('click');
+    expect(w.find('table.data-table').exists()).toBe(true);
+    expect(w.find('.timeline').exists()).toBe(false);
+    expect(btns[2].classes()).toContain('active');
   });
 
   it('buyer queue table shows per-state hints and call status', async () => {
     const w = mountLive();
     await flushPromises();
-    const queue = w.findAll('table.data-table')[0];
+    await w.findAll('.live-tabs button')[2].trigger('click');
+    const queue = w.find('table.data-table');
     const text = queue.text();
     expect(text).toContain('Buyer Wait');
     expect(text).toContain('미출근·퇴근'); // interpOut hint
@@ -447,8 +462,9 @@ describe('LiveView', () => {
   it('call cancel action posts transition', async () => {
     const w = mountLive();
     await flushPromises();
+    await w.findAll('.live-tabs button')[3].trigger('click');
     api.post.mockResolvedValue({});
-    const callsTbl = w.findAll('table.data-table')[2];
+    const callsTbl = w.find('table.data-table');
     await callsTbl.find('button.danger').trigger('click');
     await flushPromises();
     expect(api.post).toHaveBeenCalledWith('/api/calls/c1/transition', { to: 'cancelled' });
@@ -457,7 +473,8 @@ describe('LiveView', () => {
   it('interpreter edit opens modal and patches the record', async () => {
     const w = mountLive();
     await flushPromises();
-    const tbl = w.findAll('table.data-table')[1]; // 통역사 명단
+    await w.findAll('.live-tabs button')[1].trigger('click'); // 통역사 명단 탭
+    const tbl = w.find('table.data-table');
     await tbl.find('tbody button').trigger('click'); // 정정
     expect(w.find('.modal').exists()).toBe(true);
     expect(w.find('.modal').text()).toContain('김통역');

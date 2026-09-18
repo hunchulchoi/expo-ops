@@ -12,6 +12,13 @@ const summary = ref(null);
 const board = ref(null);
 const calls = ref([]);
 const editing = ref(null);
+const tab = ref('timeline');
+const TABS = [
+  ['timeline', 'live.timeline'],
+  ['interpreters', 'board.interpreters'],
+  ['buyers', 'board.buyers'],
+  ['calls', 'ops.callsTitle'],
+];
 const editForm = ref({});
 const message = ref('');
 
@@ -206,25 +213,27 @@ async function saveEdit() {
     </div>
     <p v-if="message" class="ok">{{ tx(message, message) }}</p>
 
-    <h2>{{ t('live.timeline') }}</h2>
-    <ol class="timeline">
-      <li v-for="(e, i) in timeline" :key="i" :data-kind="e.kind">
-        <span class="tl-time mono">{{ fmtClock(e.at) }}</span>
-        <span class="tl-dot"></span>
-        <span class="tl-label">{{ e.label }}<em v-if="e.late" class="chip danger">{{ t('ops.late') }}</em></span>
-      </li>
-      <li v-if="board && !timeline.length" class="muted">{{ t('board.empty') }}</li>
-    </ol>
+    <div class="mode-tabs live-tabs">
+      <button v-for="[k, label] in TABS" :key="k" :class="{ active: tab === k }" @click="tab = k">{{ t(label) }}</button>
+    </div>
 
-    <h2>{{ t('board.buyers') }}</h2>
-    <DataTable v-if="board" :data="buyers" :columns="queueCols" :empty-text="t('board.empty')" />
+    <template v-if="tab === 'timeline'">
+      <ol class="timeline">
+        <li v-for="(e, i) in timeline" :key="i" :data-kind="e.kind">
+          <span class="tl-time mono">{{ fmtClock(e.at) }}</span>
+          <span class="tl-dot"></span>
+          <span class="tl-label">{{ e.label }}<em v-if="e.late" class="chip danger">{{ t('ops.late') }}</em></span>
+        </li>
+        <li v-if="board && !timeline.length" class="muted">{{ t('board.empty') }}</li>
+      </ol>
+    </template>
 
-    <h2>{{ t('board.interpreters') }}</h2>
-    <DataTable v-if="board" :data="board.interpreters" :columns="attendanceCols" />
-
-    <h2>{{ t('ops.callsTitle') }}</h2>
-    <DataTable v-if="calls.length" :data="calls" :columns="callCols" />
-    <p v-else class="muted">{{ t('ops.noCalls') }}</p>
+    <DataTable v-else-if="tab === 'interpreters' && board" :data="board.interpreters" :columns="attendanceCols" />
+    <DataTable v-else-if="tab === 'buyers' && board" :data="buyers" :columns="queueCols" :empty-text="t('board.empty')" />
+    <template v-else-if="tab === 'calls'">
+      <DataTable v-if="calls.length" :data="calls" :columns="callCols" />
+      <p v-else class="muted">{{ t('ops.noCalls') }}</p>
+    </template>
 
     <div v-if="editing" class="modal" @click.self="editing = null">
       <div class="modal-box">
