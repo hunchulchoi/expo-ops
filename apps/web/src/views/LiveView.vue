@@ -39,12 +39,12 @@ const timeline = computed(() => {
   let seq = 0;
   const push = (at, kind, label, late = false, badge = null) => ev.push({ at, kind, label, late, badge, seq: seq++ });
   for (const p of board.value?.interpreters ?? []) {
-    if (p.arrivedAt) push(p.arrivedAt, 'arrive', `${p.badge.displayName} ${t('live.ev.arrived')}`, p.isLate, p.badge);
-    if (p.leftAt) push(p.leftAt, 'out', `${p.badge.displayName} ${t('live.ev.out')}`, false, p.badge);
+    if (p.arrivedAt) push(p.arrivedAt, 'arrive', `${nm(p.badge)} ${t('live.ev.arrived')}`, p.isLate, p.badge);
+    if (p.leftAt) push(p.leftAt, 'out', `${nm(p.badge)} ${t('live.ev.out')}`, false, p.badge);
   }
   for (const b of board.value?.buyers ?? []) {
-    const name = b.badge.displayName;
-    const interp = b.match?.interpreter?.displayName ?? '-';
+    const name = nm(b.badge);
+    const interp = b.match?.interpreter ? nm(b.match.interpreter) : '-';
     if (b.arrivedAt) push(b.arrivedAt, 'arrive', `${name} ${t('live.ev.arrived')}`, false, b.badge);
     const c = b.call;
     if (!c) continue;
@@ -63,7 +63,8 @@ const timeline = computed(() => {
 const interpStatus = computed(() => Object.fromEntries((board.value?.interpreters ?? []).map((p) => [p.badge.id, p.status])));
 const buyers = computed(() => board.value?.buyers ?? []);
 const arrived = computed(() => buyers.value.filter((b) => b.arrived));
-const matchLine = (b) => (b.match ? [b.match.interpreter?.displayName, b.match.slotLabel].filter(Boolean).join(' · ') : '');
+const nm = (b) => (b ? `${b.displayName}${b.nameEn ? ` ${b.nameEn}` : ''}` : '');
+const matchLine = (b) => (b.match ? [nm(b.match.interpreter), b.match.slotLabel].filter(Boolean).join(' · ') : '');
 
 function buyerHint(b) {
   if (b.arrived) return '';
@@ -236,7 +237,7 @@ async function saveEdit() {
 
     <div v-if="editing" class="modal" @click.self="editing = null">
       <div class="modal-box">
-        <h3 class="table-person"><img v-if="editing.badge?.avatarUrl" :src="editing.badge.avatarUrl" :alt="editing.badge.displayName" class="avatar-sm" />{{ t('ops.editTitle') }} — {{ editing.badge?.displayName }}</h3>
+        <h3 class="table-person"><img v-if="editing.badge?.avatarUrl" :src="editing.badge.avatarUrl" :alt="editing.badge.displayName" class="avatar-sm" />{{ t('ops.editTitle') }} — {{ editing.badge?.displayName }}<span v-if="editing.badge?.nameEn" class="person-en"> {{ editing.badge.nameEn }}</span></h3>
         <label>{{ t('ops.scanTime') }} <input v-model="editForm.scannedAt" /></label>
         <label><input type="checkbox" v-model="editForm.isLate" /> {{ t('ops.late') }}</label>
         <label>{{ t('ops.memo') }} <input v-model="editForm.note" /></label>

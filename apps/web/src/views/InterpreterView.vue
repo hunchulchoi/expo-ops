@@ -67,13 +67,13 @@ async function cancel(call) {
       {{ t('interpreter.select') }}
       <select v-model="selected">
         <option value="">{{ t('interpreter.pick') }}</option>
-        <option v-for="b in interpreters" :key="b.id" :value="b.id">{{ b.displayName }}</option>
+        <option v-for="b in interpreters" :key="b.id" :value="b.id">{{ b.displayName }}{{ b.nameEn ? ` (${b.nameEn})` : '' }}</option>
       </select>
     </label>
     <div v-if="currentInterp" class="profile-preview">
       <img v-if="currentInterp.avatarUrl" :src="currentInterp.avatarUrl" :alt="currentInterp.displayName" class="avatar-md" />
       <div>
-        <strong>{{ currentInterp.displayName }}</strong>
+        <strong>{{ currentInterp.displayName }}<span v-if="currentInterp.nameEn" class="person-en"> {{ currentInterp.nameEn }}</span></strong>
         <span v-if="currentInterp.orgName" class="muted small-org">{{ currentInterp.orgName }}</span>
       </div>
     </div>

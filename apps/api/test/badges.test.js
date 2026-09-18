@@ -18,8 +18,10 @@ describe('badges', () => {
       role: 'interpreter',
       displayName: '김통역',
       orgName: '통역사',
+      nameEn: 'Grace Kim',
     });
     expect(res.status).toBe(201);
+    expect(res.json.nameEn).toBe('Grace Kim');
     expect(res.json.publicId.length).toBeGreaterThanOrEqual(21);
     expect(res.json.qrPayload).toBeTruthy();
     const parsed = JSON.parse(res.json.qrPayload);

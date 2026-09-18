@@ -50,7 +50,7 @@ const badgeCols = [
           <div v-else class="badge-photo-placeholder">{{ b.displayName.slice(0, 1) }}</div>
         </div>
         <img :src="b.qrDataUrl" :alt="b.publicId" class="badge-qr" />
-        <strong>{{ b.displayName }}</strong>
+        <strong>{{ b.displayName }}<span v-if="b.nameEn" class="person-en"> {{ b.nameEn }}</span></strong>
         <span>{{ tx(`badges.role.${b.role}`, b.role) }}{{ b.orgName ? ` · ${b.orgName}` : '' }}</span>
         <code>{{ b.publicId }}</code>
       </div>

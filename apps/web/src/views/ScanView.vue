@@ -103,6 +103,7 @@ async function save() {
           <div>
             <div class="rc-title">
               <b>{{ result.badge?.displayName }}</b>
+              <span v-if="result.badge?.nameEn" class="person-en">{{ result.badge.nameEn }}</span>
               {{ result.type === 'check_in' ? t('desk.checkin') : t('desk.checkout') }}
               <span v-if="result.isLate" class="chip danger">{{ t('desk.late') }}</span>
             </div>
@@ -115,7 +116,7 @@ async function save() {
         <div class="rc-profile-row">
           <img v-if="result.buyer?.avatarUrl" :src="result.buyer.avatarUrl" :alt="result.buyer.displayName" class="avatar-md" />
           <div>
-            <div class="rc-title"><b>{{ result.buyer?.displayName }}</b> {{ t('desk.buyerDone') }} <span class="chip accent">{{ t('desk.calling') }}</span></div>
+            <div class="rc-title"><b>{{ result.buyer?.displayName }}</b> <span v-if="result.buyer?.nameEn" class="person-en">{{ result.buyer.nameEn }}</span> {{ t('desk.buyerDone') }} <span class="chip accent">{{ t('desk.calling') }}</span></div>
             <span v-if="result.buyer?.orgName" class="muted small-org">{{ result.buyer.orgName }}</span>
           </div>
         </div>
@@ -125,6 +126,7 @@ async function save() {
           <div class="table-person">
             <img v-if="result.match.interpreter?.avatarUrl" :src="result.match.interpreter.avatarUrl" class="avatar-xs" />
             <b>{{ result.match.interpreter?.displayName ?? '-' }}</b>
+            <span v-if="result.match.interpreter?.nameEn" class="person-en">{{ result.match.interpreter.nameEn }}</span>
           </div>
         </div>
         <div class="rc-row">
@@ -132,6 +134,7 @@ async function save() {
           <div class="table-person">
             <img v-if="result.match.seller?.avatarUrl" :src="result.match.seller.avatarUrl" class="avatar-xs" />
             <b>{{ result.match.seller?.displayName ?? '-' }}</b>
+            <span v-if="result.match.seller?.nameEn" class="person-en">{{ result.match.seller.nameEn }}</span>
           </div>
         </div>
         <div class="rc-row"><small>{{ t('desk.slot') }}</small><span class="mono">{{ result.match.slotLabel ?? '-' }}</span></div>

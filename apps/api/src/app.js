@@ -28,6 +28,7 @@ const badgeJson = (r) => ({
   role: r.role,
   displayName: r.display_name,
   orgName: r.org_name,
+  nameEn: r.name_en ?? null,
   avatarUrl: r.avatar_url ?? null,
   active: !!r.active,
 });
@@ -148,15 +149,15 @@ export function createApp(db) {
   });
 
   app.post('/api/badges', (req, res, next) => {
-    const { role, displayName, orgName, avatarUrl } = req.body ?? {};
+    const { role, displayName, orgName, nameEn, avatarUrl } = req.body ?? {};
     if (!ROLE_LABEL[role]) return next(err.wrongRole('유효한 역할'));
     if (!displayName) return next(new ApiError(400, 'INVALID_INPUT', '이름이 필요합니다.'));
     const event = currentEvent();
     if (!event) return next(err.notFound());
     const id = randomUUID();
     const publicId = generatePublicId();
-    db.prepare('INSERT INTO badges (id,public_id,event_id,role,display_name,org_name,avatar_url,active) VALUES (?,?,?,?,?,?,?,1)')
-      .run(id, publicId, event.id, role, displayName, orgName ?? null, avatarUrl ?? null);
+    db.prepare('INSERT INTO badges (id,public_id,event_id,role,display_name,org_name,name_en,avatar_url,active) VALUES (?,?,?,?,?,?,?,?,1)')
+      .run(id, publicId, event.id, role, displayName, orgName ?? null, nameEn ?? null, avatarUrl ?? null);
     const row = db.prepare('SELECT * FROM badges WHERE id=?').get(id);
     res.status(201).json({ ...badgeJson(row), qrPayload: buildQrPayload({ publicId, eventId: event.id }) });
   });

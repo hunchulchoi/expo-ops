@@ -3,11 +3,11 @@ import { generatePublicId } from './public-id.js';
 
 const SAMPLE = {
   interpreters: [
-    { displayName: '김통역', orgName: '통역팀 · 한국어/영어', avatarUrl: '/avatars/interp-0.jpg' },
-    { displayName: '박통역', orgName: '통역팀 · 힌디어/영어', avatarUrl: '/avatars/interp-1.jpg' },
-    { displayName: '이통역', orgName: '통역팀 · 프랑스어/영어', avatarUrl: '/avatars/interp-2.jpg' },
-    { displayName: '최통역', orgName: '통역팀 · 독일어/영어', avatarUrl: '/avatars/interp-3.jpg' },
-    { displayName: '정통역', orgName: '통역팀 · 스페인어/영어', avatarUrl: '/avatars/interp-4.jpg' },
+    { displayName: '김통역', nameEn: 'Grace Kim', orgName: '통역팀 · 한국어/영어', avatarUrl: '/avatars/interp-0.jpg' },
+    { displayName: '박통역', nameEn: 'Ravi Park', orgName: '통역팀 · 힌디어/영어', avatarUrl: '/avatars/interp-1.jpg' },
+    { displayName: '이통역', nameEn: 'Claire Lee', orgName: '통역팀 · 프랑스어/영어', avatarUrl: '/avatars/interp-2.jpg' },
+    { displayName: '최통역', nameEn: 'Lena Choi', orgName: '통역팀 · 독일어/영어', avatarUrl: '/avatars/interp-3.jpg' },
+    { displayName: '정통역', nameEn: 'Marco Jung', orgName: '통역팀 · 스페인어/영어', avatarUrl: '/avatars/interp-4.jpg' },
   ],
   buyers: [
     { displayName: 'Buyer Alpha', orgName: 'Alpha Trading (중동)', avatarUrl: '/avatars/buyer-0.jpg' },
@@ -19,11 +19,11 @@ const SAMPLE = {
     { displayName: 'Buyer Eta', orgName: 'Eta Retail (동남아)', avatarUrl: '/avatars/buyer-6.jpg' },
   ],
   sellers: [
-    { displayName: '셀러A', orgName: '주식회사 에이', avatarUrl: '/avatars/seller-0.jpg' },
-    { displayName: '셀러B', orgName: '주식회사 비' },
-    { displayName: '셀러C', orgName: '주식회사 씨' },
-    { displayName: '셀러D', orgName: '주식회사 디' },
-    { displayName: '셀러E', orgName: '주식회사 이' }, // 매칭 없는 셀러 (예외 시연용)
+    { displayName: '셀러A', nameEn: 'Seller A', orgName: '주식회사 에이', avatarUrl: '/avatars/seller-0.jpg' },
+    { displayName: '셀러B', nameEn: 'Seller B', orgName: '주식회사 비' },
+    { displayName: '셀러C', nameEn: 'Seller C', orgName: '주식회사 씨' },
+    { displayName: '셀러D', nameEn: 'Seller D', orgName: '주식회사 디' },
+    { displayName: '셀러E', nameEn: 'Seller E', orgName: '주식회사 이' }, // 매칭 없는 셀러 (예외 시연용)
   ],
   staff: [{ displayName: '운영자', orgName: '운영본부' }],
   // [buyer idx, interpreter idx, seller idx]; buyer[2] Gamma = 매칭 없음 시연용
@@ -85,7 +85,7 @@ export function seedSampleData(db, { live = false } = {}) {
 
   const badges = [];
   const insBadge = db.prepare(
-    'INSERT INTO badges (id,public_id,event_id,role,display_name,org_name,avatar_url,active) VALUES (?,?,?,?,?,?,?,1)'
+    'INSERT INTO badges (id,public_id,event_id,role,display_name,org_name,name_en,avatar_url,active) VALUES (?,?,?,?,?,?,?,?,1)'
   );
   for (const [role, list] of Object.entries({
     interpreter: SAMPLE.interpreters,
@@ -95,8 +95,8 @@ export function seedSampleData(db, { live = false } = {}) {
   })) {
     for (const p of list) {
       const id = randomUUID();
-      insBadge.run(id, generatePublicId(), eventId, role, p.displayName, p.orgName, p.avatarUrl ?? null);
-      badges.push({ id, event_id: eventId, role, display_name: p.displayName, avatar_url: p.avatarUrl ?? null });
+      insBadge.run(id, generatePublicId(), eventId, role, p.displayName, p.orgName, p.nameEn ?? null, p.avatarUrl ?? null);
+      badges.push({ id, event_id: eventId, role, display_name: p.displayName, name_en: p.nameEn ?? null, avatar_url: p.avatarUrl ?? null });
     }
   }
   for (const b of badges) {

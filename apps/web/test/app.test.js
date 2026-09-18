@@ -364,7 +364,7 @@ describe('LiveView', () => {
   };
   const BOARD = {
     interpreters: [
-      { badge: { id: 'i1', displayName: '김통역', avatarUrl: '/avatars/interp-0.jpg' }, status: 'in', arrivedAt: '2026-10-29T09:00:00+09:00', isLate: false, recordId: 'r1' },
+      { badge: { id: 'i1', displayName: '김통역', nameEn: 'Grace Kim', avatarUrl: '/avatars/interp-0.jpg' }, status: 'in', arrivedAt: '2026-10-29T09:00:00+09:00', isLate: false, recordId: 'r1' },
       { badge: { id: 'i2', displayName: '박통역' }, status: 'in', arrivedAt: '2026-10-29T10:30:00+09:00', isLate: true },
       { badge: { id: 'i3', displayName: '이통역' }, status: 'out', arrivedAt: '2026-10-29T09:00:00+09:00', leftAt: '2026-10-29T18:00:00+09:00' },
       { badge: { id: 'i4', displayName: '최통역' }, status: 'absent' },
@@ -400,7 +400,7 @@ describe('LiveView', () => {
     await flushPromises();
     expect(w.find('.stat-row').text()).toContain('3');
     const tl = w.find('.timeline').text();
-    expect(tl).toContain('김통역 도착');
+    expect(tl).toContain('김통역 Grace Kim 도착');
     expect(tl).toContain('이통역 퇴근');
     expect(tl).toContain('Buyer In → 김통역 호출');
     expect(tl).toContain('상담 중');
@@ -436,6 +436,9 @@ describe('LiveView', () => {
     const cells = tbl.findAll('.table-person');
     expect(cells[0].find('img.avatar-xs').exists()).toBe(true);
     expect(cells[1].find('img.avatar-xs').exists()).toBe(false);
+    // nameEn 있으면 한글 이름 옆에 영문명
+    expect(cells[0].find('.person-en').text()).toBe('Grace Kim');
+    expect(cells[1].find('.person-en').exists()).toBe(false);
   });
 
   it('tabs switch sections — default timeline, tables hidden until tab picked', async () => {
