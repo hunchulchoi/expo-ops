@@ -78,7 +78,18 @@ const PERSON_STATUS = {
 };
 
 const attendanceCols = [
-  { id: 'name', accessorFn: (p) => p.badge?.displayName, header: () => t('ops.cols.name') },
+  {
+    id: 'name',
+    accessorFn: (p) => p.badge?.displayName,
+    header: () => t('ops.cols.name'),
+    cell: ({ row }) => {
+      const b = row.original.badge;
+      return h('div', { class: 'table-person' }, [
+        b?.avatarUrl ? h('img', { src: b.avatarUrl, alt: b.displayName, class: 'avatar-xs' }) : null,
+        h('span', b?.displayName ?? '-'),
+      ]);
+    },
+  },
   {
     id: 'time', header: () => t('ops.cols.time'), meta: { tdClass: 'mono' },
     cell: ({ row }) => {
@@ -99,8 +110,30 @@ const attendanceCols = [
 ];
 
 const callCols = [
-  { id: 'buyer', accessorFn: (c) => c.buyer?.displayName, header: () => t('ops.callCols.buyer') },
-  { id: 'interpreter', accessorFn: (c) => c.interpreter?.displayName, header: () => t('ops.callCols.interpreter') },
+  {
+    id: 'buyer',
+    accessorFn: (c) => c.buyer?.displayName,
+    header: () => t('ops.callCols.buyer'),
+    cell: ({ row }) => {
+      const b = row.original.buyer;
+      return h('div', { class: 'table-person' }, [
+        b?.avatarUrl ? h('img', { src: b.avatarUrl, alt: b.displayName, class: 'avatar-xs' }) : null,
+        h('span', b?.displayName ?? '-'),
+      ]);
+    },
+  },
+  {
+    id: 'interpreter',
+    accessorFn: (c) => c.interpreter?.displayName,
+    header: () => t('ops.callCols.interpreter'),
+    cell: ({ row }) => {
+      const i = row.original.interpreter;
+      return h('div', { class: 'table-person' }, [
+        i?.avatarUrl ? h('img', { src: i.avatarUrl, alt: i.displayName, class: 'avatar-xs' }) : null,
+        h('span', i?.displayName ?? '-'),
+      ]);
+    },
+  },
   { accessorKey: 'slotLabel', header: () => t('ops.callCols.slot'), meta: { tdClass: 'mono' }, cell: ({ getValue }) => getValue() ?? '-' },
   {
     accessorKey: 'status', header: () => t('ops.callCols.status'),
@@ -178,13 +211,25 @@ async function saveEdit() {
     <h2>{{ t('board.buyers') }}</h2>
     <div class="queue-grid">
       <div v-for="b in waiting" :key="b.badge.id" class="person-card queue waiting">
-        <b>{{ b.badge.displayName }}</b>
+        <div class="person-header">
+          <img v-if="b.badge?.avatarUrl" :src="b.badge.avatarUrl" :alt="b.badge.displayName" class="avatar-sm" />
+          <div class="person-name-wrap">
+            <b>{{ b.badge.displayName }}</b>
+            <span v-if="b.badge?.orgName" class="muted small-org">{{ b.badge.orgName }}</span>
+          </div>
+        </div>
         <span class="muted">{{ matchLine(b) || '—' }}</span>
         <span v-if="buyerHint(b)" class="chip danger">{{ buyerHint(b) }}</span>
         <span v-else class="chip">{{ t('board.waiting') }}</span>
       </div>
       <div v-for="b in arrived" :key="b.badge.id" class="person-card queue arrived">
-        <b>{{ b.badge.displayName }}</b>
+        <div class="person-header">
+          <img v-if="b.badge?.avatarUrl" :src="b.badge.avatarUrl" :alt="b.badge.displayName" class="avatar-sm" />
+          <div class="person-name-wrap">
+            <b>{{ b.badge.displayName }}</b>
+            <span v-if="b.badge?.orgName" class="muted small-org">{{ b.badge.orgName }}</span>
+          </div>
+        </div>
         <span class="muted">{{ matchLine(b) || '-' }}</span>
         <span class="chip" :class="b.call ? (STATUS_CHIP[b.call.status] ?? '') : 'ok'">
           {{ b.call ? tx(`ops.callStatus.${b.call.status}`, b.call.status) : t('board.arrivedMark') }}

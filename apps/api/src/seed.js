@@ -3,23 +3,23 @@ import { generatePublicId } from './public-id.js';
 
 const SAMPLE = {
   interpreters: [
-    { displayName: '김통역', orgName: '통역팀' },
-    { displayName: '박통역', orgName: '통역팀' },
-    { displayName: '이통역', orgName: '통역팀' },
-    { displayName: '최통역', orgName: '통역팀' },
-    { displayName: '정통역', orgName: '통역팀' },
+    { displayName: '김통역', orgName: '통역팀 · 한국어/영어', avatarUrl: '/avatars/interp-0.jpg' },
+    { displayName: '박통역', orgName: '통역팀 · 힌디어/영어', avatarUrl: '/avatars/interp-1.jpg' },
+    { displayName: '이통역', orgName: '통역팀 · 프랑스어/영어', avatarUrl: '/avatars/interp-2.jpg' },
+    { displayName: '최통역', orgName: '통역팀 · 독일어/영어', avatarUrl: '/avatars/interp-3.jpg' },
+    { displayName: '정통역', orgName: '통역팀 · 스페인어/영어', avatarUrl: '/avatars/interp-4.jpg' },
   ],
   buyers: [
-    { displayName: 'Buyer Alpha', orgName: 'Alpha Trading' },
-    { displayName: 'Buyer Beta', orgName: 'Beta Corp' },
-    { displayName: 'Buyer Gamma', orgName: 'Gamma Ltd' },
-    { displayName: 'Buyer Delta', orgName: 'Delta Industries' },
-    { displayName: 'Buyer Epsilon', orgName: 'Epsilon GmbH' },
-    { displayName: 'Buyer Zeta', orgName: 'Zeta Sourcing' },
-    { displayName: 'Buyer Eta', orgName: 'Eta Retail' },
+    { displayName: 'Buyer Alpha', orgName: 'Alpha Trading (중동)', avatarUrl: '/avatars/buyer-0.jpg' },
+    { displayName: 'Buyer Beta', orgName: 'Beta Corp (동아시아)', avatarUrl: '/avatars/buyer-1.jpg' },
+    { displayName: 'Buyer Gamma', orgName: 'Gamma Ltd (아프리카)', avatarUrl: '/avatars/buyer-2.jpg' },
+    { displayName: 'Buyer Delta', orgName: 'Delta Industries (남아시아)', avatarUrl: '/avatars/buyer-3.jpg' },
+    { displayName: 'Buyer Epsilon', orgName: 'Epsilon GmbH (유럽)', avatarUrl: '/avatars/buyer-4.jpg' },
+    { displayName: 'Buyer Zeta', orgName: 'Zeta Sourcing (중남미)', avatarUrl: '/avatars/buyer-5.jpg' },
+    { displayName: 'Buyer Eta', orgName: 'Eta Retail (동남아)', avatarUrl: '/avatars/buyer-6.jpg' },
   ],
   sellers: [
-    { displayName: '셀러A', orgName: '주식회사 에이' },
+    { displayName: '셀러A', orgName: '주식회사 에이', avatarUrl: '/avatars/seller-0.jpg' },
     { displayName: '셀러B', orgName: '주식회사 비' },
     { displayName: '셀러C', orgName: '주식회사 씨' },
     { displayName: '셀러D', orgName: '주식회사 디' },
@@ -85,7 +85,7 @@ export function seedSampleData(db, { live = false } = {}) {
 
   const badges = [];
   const insBadge = db.prepare(
-    'INSERT INTO badges (id,public_id,event_id,role,display_name,org_name,active) VALUES (?,?,?,?,?,?,1)'
+    'INSERT INTO badges (id,public_id,event_id,role,display_name,org_name,avatar_url,active) VALUES (?,?,?,?,?,?,?,1)'
   );
   for (const [role, list] of Object.entries({
     interpreter: SAMPLE.interpreters,
@@ -95,8 +95,8 @@ export function seedSampleData(db, { live = false } = {}) {
   })) {
     for (const p of list) {
       const id = randomUUID();
-      insBadge.run(id, generatePublicId(), eventId, role, p.displayName, p.orgName);
-      badges.push({ id, event_id: eventId, role, display_name: p.displayName });
+      insBadge.run(id, generatePublicId(), eventId, role, p.displayName, p.orgName, p.avatarUrl ?? null);
+      badges.push({ id, event_id: eventId, role, display_name: p.displayName, avatar_url: p.avatarUrl ?? null });
     }
   }
   for (const b of badges) {

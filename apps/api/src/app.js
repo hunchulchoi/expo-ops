@@ -1,9 +1,13 @@
 import express from 'express';
 import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import { err, errorHandler, ApiError } from './errors.js';
 import { generatePublicId, buildQrPayload, parseQrPayload } from './public-id.js';
 import { createSseHub } from './sse.js';
 import { seedSampleData } from './seed.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const DUP_SCAN_WINDOW_SEC = 30;
 const ROLE_LABEL = { interpreter: '통역사', buyer: '바이어', seller: '셀러', staff: '운영' };
@@ -24,6 +28,7 @@ const badgeJson = (r) => ({
   role: r.role,
   displayName: r.display_name,
   orgName: r.org_name,
+  avatarUrl: r.avatar_url ?? null,
   active: !!r.active,
 });
 
@@ -54,6 +59,7 @@ const callJson = (r, names = {}) => ({
 export function createApp(db) {
   const app = express();
   app.use(express.json());
+  app.use('/avatars', express.static(join(__dirname, '../public/avatars')));
   const sse = createSseHub();
 
   const now = () => new Date().toISOString();
@@ -142,15 +148,15 @@ export function createApp(db) {
   });
 
   app.post('/api/badges', (req, res, next) => {
-    const { role, displayName, orgName } = req.body ?? {};
+    const { role, displayName, orgName, avatarUrl } = req.body ?? {};
     if (!ROLE_LABEL[role]) return next(err.wrongRole('유효한 역할'));
     if (!displayName) return next(new ApiError(400, 'INVALID_INPUT', '이름이 필요합니다.'));
     const event = currentEvent();
     if (!event) return next(err.notFound());
     const id = randomUUID();
     const publicId = generatePublicId();
-    db.prepare('INSERT INTO badges (id,public_id,event_id,role,display_name,org_name,active) VALUES (?,?,?,?,?,?,1)')
-      .run(id, publicId, event.id, role, displayName, orgName ?? null);
+    db.prepare('INSERT INTO badges (id,public_id,event_id,role,display_name,org_name,avatar_url,active) VALUES (?,?,?,?,?,?,?,1)')
+      .run(id, publicId, event.id, role, displayName, orgName ?? null, avatarUrl ?? null);
     const row = db.prepare('SELECT * FROM badges WHERE id=?').get(id);
     res.status(201).json({ ...badgeJson(row), qrPayload: buildQrPayload({ publicId, eventId: event.id }) });
   });

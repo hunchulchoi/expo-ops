@@ -26,7 +26,11 @@ function print() {
     <button @click="print">{{ t('badges.print') }}</button>
     <div class="badge-grid">
       <div v-for="b in badges" :key="b.id" class="badge-card">
-        <img :src="b.qrDataUrl" :alt="b.publicId" />
+        <div class="badge-photo-wrapper">
+          <img v-if="b.avatarUrl" :src="b.avatarUrl" :alt="b.displayName" class="badge-photo" />
+          <div v-else class="badge-photo-placeholder">{{ b.displayName.slice(0, 1) }}</div>
+        </div>
+        <img :src="b.qrDataUrl" :alt="b.publicId" class="badge-qr" />
         <strong>{{ b.displayName }}</strong>
         <span>{{ tx(`badges.role.${b.role}`, b.role) }}{{ b.orgName ? ` · ${b.orgName}` : '' }}</span>
         <code>{{ b.publicId }}</code>

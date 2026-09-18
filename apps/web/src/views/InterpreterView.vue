@@ -10,6 +10,8 @@ const selected = ref('');
 const error = ref(null);
 const info = ref('');
 
+const currentInterp = computed(() => interpreters.value.find((b) => b.id === selected.value));
+
 const myCalls = computed(() =>
   calls.value.filter((c) => c.interpreter?.id === selected.value && !['done', 'cancelled'].includes(c.status))
 );
@@ -68,11 +70,24 @@ async function cancel(call) {
         <option v-for="b in interpreters" :key="b.id" :value="b.id">{{ b.displayName }}</option>
       </select>
     </label>
+    <div v-if="currentInterp" class="profile-preview">
+      <img v-if="currentInterp.avatarUrl" :src="currentInterp.avatarUrl" :alt="currentInterp.displayName" class="avatar-md" />
+      <div>
+        <strong>{{ currentInterp.displayName }}</strong>
+        <span v-if="currentInterp.orgName" class="muted small-org">{{ currentInterp.orgName }}</span>
+      </div>
+    </div>
     <p v-if="error" class="error">{{ tx(`errors.${error.code}`, error.message) }}</p>
     <p v-if="info" class="ok">{{ t(info) }}</p>
     <div v-if="selected && !myCalls.length" class="muted">{{ t('interpreter.none') }}</div>
     <div v-for="c in myCalls" :key="c.id" class="result-card">
-      <div class="rc-title">{{ t('interpreter.buyer') }}: {{ c.buyer?.displayName }} <span class="chip accent">{{ tx(`ops.callStatus.${c.status}`, c.status) }}</span></div>
+      <div class="rc-profile-row">
+        <img v-if="c.buyer?.avatarUrl" :src="c.buyer.avatarUrl" :alt="c.buyer.displayName" class="avatar-md" />
+        <div class="rc-profile-info">
+          <div class="rc-title">{{ t('interpreter.buyer') }}: {{ c.buyer?.displayName }} <span class="chip accent">{{ tx(`ops.callStatus.${c.status}`, c.status) }}</span></div>
+          <span v-if="c.buyer?.orgName" class="muted small-org">{{ c.buyer.orgName }}</span>
+        </div>
+      </div>
       <div class="row-actions">
         <button v-if="c.status === 'calling' || c.status === 'waiting'" class="primary" @click="answer(c)">{{ t('interpreter.answer') }}</button>
         <button v-if="c.status === 'answered'" class="primary" @click="startConsult(c)">{{ t('interpreter.startConsult') }}</button>

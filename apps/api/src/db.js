@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS badges (
   role TEXT NOT NULL CHECK(role IN ('interpreter','buyer','seller','staff')),
   display_name TEXT NOT NULL,
   org_name TEXT,
+  avatar_url TEXT,
   active INTEGER NOT NULL DEFAULT 1
 );
 
@@ -64,5 +65,6 @@ export function openDb(path = ':memory:') {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
   db.exec(SCHEMA);
+  try { db.exec('ALTER TABLE badges ADD COLUMN avatar_url TEXT;'); } catch {}
   return db;
 }
