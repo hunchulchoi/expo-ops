@@ -14,6 +14,7 @@ const props = defineProps({
   data: { type: Array, required: true },
   columns: { type: Array, required: true },
   filter: { type: Boolean, default: true },
+  emptyText: { type: String, default: '' },
 });
 
 const sorting = ref([]);
@@ -33,6 +34,8 @@ const table = useVueTable({
   onGlobalFilterChange: (up) => { globalFilter.value = typeof up === 'function' ? up(globalFilter.value) : up; },
   onColumnVisibilityChange: (up) => { columnVisibility.value = typeof up === 'function' ? up(columnVisibility.value) : up; },
   globalFilterFn: 'includesString',
+  // 기본 구현은 첫 행 값 기준으로 판정 — 첫 행이 undefined면 컬럼 전체가 필터에서 빠진다
+  getColumnCanGlobalFilter: (col) => col.id !== 'actions',
   getCoreRowModel: getCoreRowModel(),
   getSortedRowModel: getSortedRowModel(),
   getFilteredRowModel: getFilteredRowModel(),
@@ -52,8 +55,8 @@ const table = useVueTable({
       <button type="button" @click="colMenuOpen = !colMenuOpen">{{ t('table.cols') }} ▾</button>
       <div v-if="colMenuOpen" class="dt-colmenu">
         <label v-for="col in table.getAllLeafColumns().filter((c) => c.getCanHide())" :key="col.id">
-          <input type="checkbox" :checked="col.getIsVisible()" @change="col.toggleVisibility()" />
-          {{ col.columnDef.meta?.label ?? col.id }}
+          <input type="checkbox" :checked="col.getIsVisible()" @change="col.toggleVisibility($event.target.checked)" />
+          {{ col.columnDef.meta?.labelKey ? t(col.columnDef.meta.labelKey) : col.id }}
         </label>
       </div>
     </div>
@@ -80,7 +83,7 @@ const table = useVueTable({
         </td>
       </tr>
       <tr v-if="!table.getRowModel().rows.length">
-        <td class="muted dt-empty" :colspan="table.getVisibleLeafColumns().length || 1">{{ t('table.empty') }}</td>
+        <td class="muted dt-empty" :colspan="table.getVisibleLeafColumns().length || 1">{{ emptyText || t('table.empty') }}</td>
       </tr>
     </tbody>
   </table>

@@ -9,6 +9,7 @@ import ScanWidget from '../src/components/ScanWidget.vue';
 import ScanView from '../src/views/ScanView.vue';
 import LiveView from '../src/views/LiveView.vue';
 import HomeView from '../src/views/HomeView.vue';
+import AdminBadgesView from '../src/views/AdminBadgesView.vue';
 import DataTable from '../src/components/DataTable.vue';
 
 const { mockRouteQuery } = vi.hoisted(() => ({ mockRouteQuery: { value: {} } }));
@@ -16,6 +17,8 @@ vi.mock('vue-router', async (orig) => ({
   ...(await orig()),
   useRoute: () => ({ query: mockRouteQuery.value }),
 }));
+
+vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn().mockResolvedValue('data:image/mock') } }));
 
 vi.mock('../src/useSse.js', async () => {
   const { ref } = await import('vue');
@@ -188,8 +191,8 @@ describe('DataTable (TanStack)', () => {
   });
 
   const COLS2 = [
-    { accessorKey: 'name', header: 'Name', meta: { label: 'Name' } },
-    { accessorKey: 'status', header: 'Status', meta: { label: 'Status' } },
+    { accessorKey: 'name', header: 'Name' },
+    { accessorKey: 'status', header: 'Status' },
   ];
   const ROWS = [
     { name: 'Beta', status: 'calling' },
@@ -205,6 +208,30 @@ describe('DataTable (TanStack)', () => {
     await th.trigger('click');
     expect(w.findAll('tbody td')[0].text()).toBe('Gamma');
     expect(w.find('.dt-sort').exists()).toBe(true);
+    // 3회차 클릭은 정렬 해제 → 원래 순서
+    await th.trigger('click');
+    expect(w.findAll('tbody td')[0].text()).toBe('Beta');
+  });
+
+  it('filters via accessorFn columns (첫 행 undefined도 검색됨)', async () => {
+    const columns = [
+      { id: 'name', accessorFn: (r) => r.name, header: 'Name' },
+      { id: 'extra', accessorFn: (r) => r.extra, header: 'Extra' },
+      { id: 'actions', header: '', enableGlobalFilter: false, cell: () => '' },
+    ];
+    const data = [
+      { name: 'Beta', extra: undefined },
+      { name: 'Alpha', extra: 'needle' },
+    ];
+    const w = mount(DataTable, { props: { columns, data } });
+    await w.find('input.dt-filter').setValue('needle');
+    expect(w.findAll('tbody tr')).toHaveLength(1);
+    expect(w.text()).toContain('Alpha');
+  });
+
+  it('filter=false hides the filter input', () => {
+    const w = mount(DataTable, { props: { columns: COLS2, data: ROWS, filter: false } });
+    expect(w.find('input.dt-filter').exists()).toBe(false);
   });
 
   it('global filter narrows rows', async () => {
@@ -331,10 +358,13 @@ describe('ScanView', () => {
 describe('LiveView', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  const SUMMARY = { checkedIn: 3, late: 1, checkedOut: 1, absent: 1, total: 5, records: [] };
+  const SUMMARY = {
+    checkedIn: 3, late: 1, checkedOut: 1, absent: 1, total: 5,
+    records: [{ id: 'r1', badge: { id: 'i1', displayName: '김통역' }, scannedAt: '2026-10-29T09:00:00+09:00', isLate: false, note: '' }],
+  };
   const BOARD = {
     interpreters: [
-      { badge: { id: 'i1', displayName: '김통역' }, status: 'in', arrivedAt: '2026-10-29T09:00:00+09:00', isLate: false },
+      { badge: { id: 'i1', displayName: '김통역' }, status: 'in', arrivedAt: '2026-10-29T09:00:00+09:00', isLate: false, recordId: 'r1' },
       { badge: { id: 'i2', displayName: '박통역' }, status: 'in', arrivedAt: '2026-10-29T10:30:00+09:00', isLate: true },
       { badge: { id: 'i3', displayName: '이통역' }, status: 'out', arrivedAt: '2026-10-29T09:00:00+09:00', leftAt: '2026-10-29T18:00:00+09:00' },
       { badge: { id: 'i4', displayName: '최통역' }, status: 'absent' },
@@ -413,6 +443,29 @@ describe('LiveView', () => {
     // 9 buyers 전부 행으로
     expect(queue.findAll('tbody tr')).toHaveLength(9);
   });
+
+  it('call cancel action posts transition', async () => {
+    const w = mountLive();
+    await flushPromises();
+    api.post.mockResolvedValue({});
+    const callsTbl = w.findAll('table.data-table')[2];
+    await callsTbl.find('button.danger').trigger('click');
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledWith('/api/calls/c1/transition', { to: 'cancelled' });
+  });
+
+  it('interpreter edit opens modal and patches the record', async () => {
+    const w = mountLive();
+    await flushPromises();
+    const tbl = w.findAll('table.data-table')[1]; // 통역사 명단
+    await tbl.find('tbody button').trigger('click'); // 정정
+    expect(w.find('.modal').exists()).toBe(true);
+    expect(w.find('.modal').text()).toContain('김통역');
+    api.patch.mockResolvedValue({});
+    await w.find('.modal .primary').trigger('click');
+    await flushPromises();
+    expect(api.patch).toHaveBeenCalledWith('/api/attendance/r1', expect.objectContaining({ scannedAt: '2026-10-29T09:00:00+09:00' }));
+  });
 });
 
 describe('HomeView', () => {
@@ -422,5 +475,24 @@ describe('HomeView', () => {
     expect(w.find('.cta').exists()).toBe(true);
     expect(w.text()).toContain('현장 화면');
     expect(w.findAll('.role-card')).toHaveLength(4);
+  });
+});
+
+describe('AdminBadgesView', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('renders management table + print badge grid', async () => {
+    api.get.mockResolvedValue([
+      { id: 'x1', publicId: 'pub_1', role: 'interpreter', displayName: '김통역', orgName: '통역팀', active: true, qrPayload: 'a' },
+      { id: 'x2', publicId: 'pub_2', role: 'seller', displayName: '셀러A', orgName: null, active: false, qrPayload: 'b' },
+    ]);
+    const w = mount(AdminBadgesView);
+    await flushPromises();
+    const tbl = w.find('table.data-table');
+    expect(tbl.text()).toContain('김통역');
+    expect(tbl.text()).toContain('통역사');
+    expect(tbl.text()).toContain('pub_1');
+    expect(tbl.findAll('tbody tr')).toHaveLength(2);
+    expect(w.findAll('.badge-card')).toHaveLength(2);
   });
 });

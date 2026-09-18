@@ -87,44 +87,45 @@ const attendanceCols = [
     id: 'name',
     accessorFn: (p) => p.badge?.displayName,
     header: () => t('ops.cols.name'),
-    meta: { label: t('ops.cols.name') },
+    meta: { labelKey: 'ops.cols.name' },
+    enableHiding: false,
     cell: ({ row }) => personCell(row.original.badge),
   },
   {
-    id: 'time', accessorFn: (p) => p.arrivedAt ?? '', header: () => t('ops.cols.time'), meta: { tdClass: 'mono', label: t('ops.cols.time') },
+    id: 'time', accessorFn: (p) => p.arrivedAt ?? '', header: () => t('ops.cols.time'), meta: { tdClass: 'mono', labelKey: 'ops.cols.time' },
     cell: ({ row }) => {
       const p = row.original;
       const inT = p.arrivedAt ? fmtClock(p.arrivedAt) : '-';
       return p.leftAt ? `${inT} → ${fmtClock(p.leftAt)}` : inT;
     },
   },
-  { id: 'late', accessorFn: (p) => (p.isLate ? 1 : 0), header: () => t('ops.late'), meta: { label: t('ops.late') }, cell: ({ row }) => (row.original.isLate ? chip('danger', t('ops.late')) : '') },
-  { id: 'status', accessorKey: 'status', header: () => t('ops.cols.status'), meta: { label: t('ops.cols.status') }, cell: ({ row }) => PERSON_STATUS[row.original.status]?.(row.original) },
+  { id: 'late', accessorFn: (p) => (p.isLate ? 1 : 0), header: () => t('ops.late'), meta: { labelKey: 'ops.late' }, cell: ({ row }) => (row.original.isLate ? chip('danger', t('ops.late')) : '') },
+  { id: 'status', accessorKey: 'status', header: () => t('ops.cols.status'), meta: { labelKey: 'ops.cols.status' }, cell: ({ row }) => PERSON_STATUS[row.original.status]?.(row.original) },
   {
-    id: 'actions', header: () => t('ops.cols.corrected'), enableSorting: false, enableHiding: false, meta: { label: t('ops.cols.corrected') },
+    id: 'actions', header: () => t('ops.cols.corrected'), enableSorting: false, enableHiding: false, enableGlobalFilter: false, meta: { labelKey: 'ops.cols.corrected' },
     cell: ({ row }) => [
-      row.original.corrected ? chip('', t('ops.corrected')) : '',
-      row.original.recordId ? btn(t('ops.edit'), () => openEdit(row.original)) : '',
-    ],
+      row.original.corrected ? chip('', t('ops.corrected')) : null,
+      row.original.recordId ? btn(t('ops.edit'), () => openEdit(row.original)) : null,
+    ].filter(Boolean),
   },
 ];
 
 const callCols = [
   {
-    id: 'buyer', accessorFn: (c) => c.buyer?.displayName, header: () => t('ops.callCols.buyer'), meta: { label: t('ops.callCols.buyer') },
+    id: 'buyer', accessorFn: (c) => c.buyer?.displayName, header: () => t('ops.callCols.buyer'), meta: { labelKey: 'ops.callCols.buyer' },
     cell: ({ row }) => personCell(row.original.buyer),
   },
   {
-    id: 'interpreter', accessorFn: (c) => c.interpreter?.displayName, header: () => t('ops.callCols.interpreter'), meta: { label: t('ops.callCols.interpreter') },
+    id: 'interpreter', accessorFn: (c) => c.interpreter?.displayName, header: () => t('ops.callCols.interpreter'), meta: { labelKey: 'ops.callCols.interpreter' },
     cell: ({ row }) => personCell(row.original.interpreter),
   },
-  { accessorKey: 'slotLabel', header: () => t('ops.callCols.slot'), meta: { tdClass: 'mono', label: t('ops.callCols.slot') }, cell: ({ getValue }) => getValue() ?? '-' },
+  { accessorKey: 'slotLabel', header: () => t('ops.callCols.slot'), meta: { tdClass: 'mono', labelKey: 'ops.callCols.slot' }, cell: ({ getValue }) => getValue() ?? '-' },
   {
-    accessorKey: 'status', header: () => t('ops.callCols.status'), meta: { label: t('ops.callCols.status') },
+    accessorKey: 'status', header: () => t('ops.callCols.status'), meta: { labelKey: 'ops.callCols.status' },
     cell: ({ getValue }) => chip(STATUS_CHIP[getValue()] ?? '', tx(`ops.callStatus.${getValue()}`, getValue())),
   },
   {
-    id: 'actions', header: '', enableSorting: false, enableHiding: false,
+    id: 'actions', header: '', enableSorting: false, enableHiding: false, enableGlobalFilter: false,
     cell: ({ row }) =>
       ['waiting', 'calling', 'answered'].includes(row.original.status)
         ? btn(t('ops.cancel'), () => cancelCall(row.original), 'danger')
@@ -134,17 +135,14 @@ const callCols = [
 
 // EXPOOPSMVP-52: 바이어 도착 큐도 표로 — 도착/매칭/상태 정렬·필터 가능
 const queueCols = [
-  { id: 'buyer', accessorFn: (b) => b.badge?.displayName, header: () => t('ops.callCols.buyer'), meta: { label: t('ops.callCols.buyer') }, cell: ({ row }) => personCell(row.original.badge) },
+  { id: 'buyer', accessorFn: (b) => b.badge?.displayName, header: () => t('ops.callCols.buyer'), meta: { labelKey: 'ops.callCols.buyer' }, enableHiding: false, cell: ({ row }) => personCell(row.original.badge) },
   {
-    id: 'arrived', accessorFn: (b) => (b.arrived ? 1 : 0), header: () => t('live.buyerArrivals'), meta: { label: t('live.buyerArrivals') },
-    cell: ({ row }) => (row.original.arrived ? chip('ok', t('board.arrivedMark')) : chip('', t('board.waiting'))),
-  },
-  {
-    id: 'match', accessorFn: (b) => matchLine(b), header: () => t('desk.interpreter'), meta: { label: t('desk.interpreter') },
+    id: 'match', accessorFn: (b) => matchLine(b), header: () => t('desk.interpreter'), meta: { labelKey: 'desk.interpreter' },
     cell: ({ getValue }) => getValue() || '—',
   },
   {
-    id: 'qstatus', accessorFn: (b) => (b.arrived ? (b.call?.status ?? 'arrived') : 'waiting'), header: () => t('ops.callCols.status'), meta: { label: t('ops.callCols.status') },
+    // 필터가 표시 문자열에 맞게 동작하도록 accessor에 힌트 텍스트도 포함
+    id: 'qstatus', accessorFn: (b) => (b.arrived ? (b.call?.status ?? 'arrived') : (buyerHint(b) || 'waiting')), header: () => t('ops.callCols.status'), meta: { labelKey: 'ops.callCols.status' },
     cell: ({ row }) => {
       const b = row.original;
       if (!b.arrived) {
@@ -219,7 +217,7 @@ async function saveEdit() {
     </ol>
 
     <h2>{{ t('board.buyers') }}</h2>
-    <DataTable v-if="board" :data="buyers" :columns="queueCols" />
+    <DataTable v-if="board" :data="buyers" :columns="queueCols" :empty-text="t('board.empty')" />
 
     <h2>{{ t('board.interpreters') }}</h2>
     <DataTable v-if="board" :data="board.interpreters" :columns="attendanceCols" />

@@ -22,16 +22,17 @@ function print() {
 
 // EXPOOPSMVP-52: 관리용 표 — 역할·활성 상태 정렬/필터 (인쇄 그리드와 별개)
 const badgeCols = [
-  { accessorKey: 'displayName', header: () => t('ops.cols.name'), meta: { label: t('ops.cols.name') } },
+  { accessorKey: 'displayName', header: () => t('ops.cols.name'), meta: { labelKey: 'ops.cols.name' }, enableHiding: false },
   {
-    accessorKey: 'role', header: () => t('badges.roleLabel'), meta: { label: t('badges.roleLabel') },
-    cell: ({ getValue }) => tx(`badges.role.${getValue()}`, getValue()),
+    // 로케일 문자열로 접근 — 필터가 표시 라벨과 일치
+    id: 'role', accessorFn: (b) => tx(`badges.role.${b.role}`, b.role), header: () => t('badges.roleLabel'), meta: { labelKey: 'badges.roleLabel' },
+    cell: ({ getValue }) => getValue(),
   },
-  { accessorKey: 'orgName', header: () => t('badges.org'), meta: { label: t('badges.org') }, cell: ({ getValue }) => getValue() || '—' },
+  { accessorKey: 'orgName', header: () => t('badges.org'), meta: { labelKey: 'badges.org' }, cell: ({ getValue }) => getValue() || '—' },
   { accessorKey: 'publicId', header: () => 'publicId', meta: { tdClass: 'mono', label: 'publicId' }, enableHiding: false },
   {
-    accessorKey: 'active', header: () => t('ops.cols.status'), meta: { label: t('ops.cols.status') },
-    cell: ({ getValue }) => h('span', { class: `chip ${getValue() ? 'ok' : 'danger'}` }, getValue() ? 'on' : 'off'),
+    id: 'active', accessorFn: (b) => (b.active ? 'on' : 'off'), header: () => t('ops.cols.status'), meta: { labelKey: 'ops.cols.status' },
+    cell: ({ getValue }) => h('span', { class: `chip ${getValue() === 'on' ? 'ok' : 'danger'}` }, getValue()),
   },
 ];
 </script>

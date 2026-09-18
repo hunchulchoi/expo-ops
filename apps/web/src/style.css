@@ -287,28 +287,6 @@ input[readonly] { color: var(--muted); }
 .guide-line { color: var(--muted); font-size: 14px; margin: 4px 0 14px; }
 .error-hint { display: block; margin-top: 4px; font-size: 13px; color: var(--text); opacity: 0.85; }
 
-/* ---- 사람 보드 (/board) ---- */
-.board-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.board-col { background: rgba(18, 26, 43, 0.55); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; min-height: 120px; }
-.board-col h3 { margin: 0 0 10px; font-size: 13px; color: var(--muted); font-weight: 700; letter-spacing: 0.04em; }
-.board-count { font-family: var(--font-mono); color: var(--accent); margin-left: 4px; }
-.board-col[data-col='arrived'] h3 { color: var(--ok); }
-.board-col[data-col='late'] h3 { color: var(--danger); }
-.board-col[data-col='out'] h3 { color: var(--muted); }
-.person-card {
-  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-  padding: 10px 12px; margin-bottom: 8px;
-  display: flex; flex-direction: column; gap: 4px; font-size: 14px;
-}
-.person-card .mono { font-size: 12px; color: var(--muted); }
-.board-empty { font-size: 13px; }
-.queue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-.person-card.queue { margin-bottom: 0; }
-.person-card.queue.arrived { border-color: rgba(52, 211, 153, 0.35); }
-.person-card.queue.waiting { border-color: var(--border); }
-.person-card .chip { align-self: flex-start; margin-top: 4px; }
-@media (max-width: 720px) { .board-cols { grid-template-columns: repeat(2, 1fr); } }
-
 /* ---- 폼/드래프트 ---- */
 .field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; font-size: 14px; color: var(--muted); }
 .draft-form { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; background: var(--card); padding: 22px; border-radius: var(--radius); border: 1px solid var(--border); }
@@ -362,7 +340,7 @@ input[readonly] { color: var(--muted); }
 
 @media print {
   body { background: #fff; }
-  .sample-banner, button, .live-dot { display: none; }
+  .sample-banner, button, .live-dot, .dt-toolbar, .data-table { display: none; }
   .badge-card { break-inside: avoid; background: #fff; border-color: #ddd; color: #000; }
   .badge-card span { color: #444; }
   .badge-photo { border-color: #444; box-shadow: none; }
@@ -387,7 +365,7 @@ input[readonly] { color: var(--muted); }
 .dt-filter { max-width: 220px; }
 .dt-colvis { position: relative; }
 .dt-colvis > button { font-size: 12px; }
-.dt-colmenu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 140px; }
+.dt-colmenu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 140px; }
 .dt-colmenu label { display: flex; gap: 6px; align-items: center; font-size: 12px; white-space: nowrap; }
 .data-table th.sortable { cursor: pointer; user-select: none; }
 .dt-sort { color: var(--accent); font-size: 10px; margin-left: 4px; }
