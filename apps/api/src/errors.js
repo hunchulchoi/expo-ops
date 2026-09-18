@@ -23,6 +23,7 @@ export const err = {
   alreadyAnswered: () => new ApiError(400, 'ALREADY_ANSWERED', '이미 응답 처리된 호출입니다.'),
   consultNotStarted: () => new ApiError(400, 'CONSULT_NOT_STARTED', '아직 상담이 시작되지 않았습니다.'),
   notFound: () => new ApiError(404, 'NOT_FOUND', '대상을 찾을 수 없습니다.'),
+  demoDisabled: () => new ApiError(403, 'DEMO_DISABLED', '자동 시연이 비활성화된 환경입니다.'),
 };
 
 export function errorHandler(e, _req, res, _next) {

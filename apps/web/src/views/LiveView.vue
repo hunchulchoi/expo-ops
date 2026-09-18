@@ -1,7 +1,7 @@
 <script setup>
 // EXPOOPSMVP-51: 사람 보드 + 운영 본부 + 호출 모니터 통합 현장 화면
 // 상단 숫자 스트립 + 도착→호출→응답→상담→완료 타임라인 + 명단/큐/호출 관리
-import { ref, computed, h, onMounted } from 'vue';
+import { ref, computed, h, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { api } from '../api.js';
 import { useSse } from '../useSse.js';
@@ -28,10 +28,24 @@ const message = ref('');
 const route = useRoute();
 const demoActive = ref(route.query.demo === '1');
 const demoRunning = ref(false);
-async function toggleDemo() {
-  await api.post(demoRunning.value ? '/api/demo/stop' : '/api/demo/start');
-  demoRunning.value = !demoRunning.value;
+const demoPending = ref(false);
+async function postDemo(path) {
+  demoPending.value = true;
+  try {
+    const r = await api.post(path);
+    demoRunning.value = !!r?.running;
+  } catch {
+    demoRunning.value = false; // DEMO_ENABLED 꺼진 환경 등 — 배너는 paused로 표시
+  } finally {
+    demoPending.value = false;
+  }
 }
+const toggleDemo = () => !demoPending.value && postDemo(demoRunning.value ? '/api/demo/stop' : '/api/demo/start');
+// /live → /live?demo=1 같은 쿼리-only 이동도 트리거 (컴포넌트 재사용 시 mount 재실행 안 됨)
+watch(() => route.query.demo, (v) => {
+  demoActive.value = v === '1';
+  if (demoActive.value && !demoRunning.value && !demoPending.value) postDemo('/api/demo/start');
+});
 
 async function load() {
   [summary.value, board.value, calls.value] = await Promise.all([
@@ -42,8 +56,16 @@ async function load() {
 }
 onMounted(async () => {
   if (demoActive.value) {
-    await api.post('/api/demo/start');
-    demoRunning.value = true;
+    await postDemo('/api/demo/start');
+  } else {
+    // 다른 뷰어/DEMO_AUTO로 이미 돌고 있으면 배너·상태 동기화
+    try {
+      const s = await api.get('/api/demo');
+      if (s?.running) {
+        demoActive.value = true;
+        demoRunning.value = true;
+      }
+    } catch { /* demo API 없는 구버전 서버 — 무시 */ }
   }
   await load();
 });
@@ -231,7 +253,7 @@ async function saveEdit() {
 
     <div v-if="demoActive" class="demo-live-banner">
       <span>{{ demoRunning ? t('live.demo.playing') : t('live.demo.paused') }}</span>
-      <button @click="toggleDemo">{{ demoRunning ? t('live.demo.pause') : t('live.demo.resume') }}</button>
+      <button :disabled="demoPending" @click="toggleDemo">{{ demoRunning ? t('live.demo.pause') : t('live.demo.resume') }}</button>
     </div>
 
     <div class="mode-tabs live-tabs">

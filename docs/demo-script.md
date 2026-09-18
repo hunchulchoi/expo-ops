@@ -50,15 +50,31 @@ npm run dev -w apps/web &                  # :5173
 추가 예외: 없는 명찰 BADGE_NOT_FOUND, 타행사 QR WRONG_EVENT, 퇴근 먼저 INVALID_SEQUENCE,
 매칭 없는 셀러E 스캔 MATCH_NOT_FOUND, 상담 미시작 셀러 스캔 CONSULT_NOT_STARTED.
 
+## 자동 시연 (EXPOOPSMVP-54)
+
+공유 URL만 열어도 화면이 알아서 움직이는 모드 — 발표자 조작 불필요.
+
+- **사전 조건**: API 컨테이너에 `DEMO_ENABLED=1` env 필요 (없으면 `/api/demo/start` → 403, 운영 데이터 보호)
+- **공유 URL**: `https://expo-ops.devfor.link/live?demo=1` — 접속 즉시 서버 플레이어 시작
+- **시나리오** (4초 간격, 약 30초/사이클, 무한 루프):
+  리시드 → 최통역 출근 → Buyer Beta 도착·호출 → 응답 → 상담 시작 → 완료 → 박통역 퇴근 → 이통역 재입장 → 리시드
+- **실제 도메인 이벤트** — 수동 스캔과 동일한 `attendance.updated`/`call.updated` SSE emit →
+  타임라인·명단·큐·호출 표가 폴링 없이 라이브로 움직임
+- **배너**: 상단 "자동 시연 중" + 일시정지/재개 버튼 (재개는 진행 지점 이어서). 다른 뷰어가 띄워둔
+  상태로 접속해도 마운트 시 서버 상태 동기화
+- **부팅 자동 시작**: `DEMO_ENABLED=1` + `DEMO_AUTO=1` → 서버 기동 즉시 재생
+- **주의**: 루프마다 DB 전체 리시드 — 데모 전용 환경에서만 사용. 운영 서버엔 `DEMO_ENABLED` 설정 금지
+
 ## 검수 결과 (자동 테스트)
 
-- `apps/api`: 63 tests — 스키마, publicId, 시드(+라이브 상태 재현), 명찰, 출퇴근/지각/정정, 요약,
-  사람 보드, 바이어 도착/예외, 호출 상태머신, 셀러 초안, SSE 브로드캐스트, E2E 정상+예외 4종
-- `apps/web`: 42 tests — 라우트·리다이렉트, 헤더/배너, i18n 4로케일, DataTable(정렬·필터·컬럼 숨김),
-  스캔 위젯, ScanView 4모드(가이드·힌트·초안), LiveView(타임라인·큐·명단·호출 취소·정정),
+- `apps/api`: 69 tests — 스키마, publicId, 시드(+라이브 상태 재현), 명찰, 출퇴근/지각/정정, 요약,
+  사람 보드, 바이어 도착/예외, 호출 상태머신, 셀러 초안, SSE 브로드캐스트, E2E 정상+예외 4종,
+  데모 플레이어(시나리오 전이·resume 연속·전체 루프 리셋·DEMO_AUTO·DEMO_ENABLED 가드)
+- `apps/web`: 48 tests — 라우트·리다이렉트, 헤더/배너, i18n 4로케일, DataTable(정렬·필터·컬럼 숨김),
+  스캔 위젯, ScanView 4모드(가이드·힌트·초안), LiveView(타임라인·큐·명단·호출 취소·정정·데모 배너·상태 동기화),
   AdminBadges 표, 홈 가이드
 
-실행: `npm test` → 전체 통과 확인됨 (2026-09-17).
+실행: `npm test` → 전체 통과 확인됨 (2026-09-18).
 
 ## 이슈 ↔ 구현 매핑
 

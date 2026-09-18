@@ -10,6 +10,10 @@ services:
       PORT: ${PORT:-3101}
       NODE_ENV: ${NODE_ENV:-production}
       DB_PATH: ${DB_PATH:-/app/apps/api/data/expo-ops.db}
+      # EXPOOPSMVP-54: 공유 데모 URL(?demo=1) 자동 재생 허용 — 이 스택 자체가 데모용
+      # 운영 데이터가 있는 환경에선 반드시 0/미설정으로 둘 것 (리시드가 DB를 통째로 갈아엎음)
+      DEMO_ENABLED: ${DEMO_ENABLED:-1}
+      DEMO_STEP_MS: ${DEMO_STEP_MS:-4000}
       DATABASE_URL: ${DATABASE_URL}
       DB_HOST: ${DB_HOST:-postgres}
       DB_PORT: ${DB_PORT:-5432}

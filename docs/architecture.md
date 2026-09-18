@@ -62,7 +62,11 @@ npm test                     # 전체 테스트 (api 47 + web 3)
 - 타임라인: `/live`는 도착/퇴근 + 콜 {createdAt,answeredAt,updatedAt}로 도착→호출→응답→상담/완료/취소 이벤트를 재구성 (epoch 정렬, 동시각은 발생 순). consulting→done 같은 중간 전이 시각은 별도 이력 테이블 없이 유실됨 — MVP 한계로 허용.
 - 표(EXPOOPSMVP-52): 모든 목록 표는 TanStack Vue Table v8 — `DataTable.vue` 래퍼가 정렬(헤더 클릭)·전역 필터(표시 문자열 기준 accessor)·컬럼 표시/숨김(체크박스, `meta.labelKey` 라벨) 제공. 대상: `/live` 출석 명단·바이어 큐·호출 관리, `/admin/badges` 명찰 관리. 타임라인·인쇄용 QR 그리드·개인 카드는 비표 UI 유지. actions 열은 sorting/hiding/globalFilter 비활성.
 - 출결 요약: 통역사 기준 출근/퇴근/지각/미출근 분리 집계, records는 통역사 기록만, 바이어 도착은 buyerArrivals로 별도 집계.
-- 자동 시연(EXPOOPSMVP-54): 서버측 플레이어가 결정적 시나리오를 4초 간격으로 재생 — 리시드 → 최통역 출근 → Beta 도착/호출 → 응답 → 상담 → 완료 → 퇴근 → 루프. 실제 도메인 함수(arriveBuyer/answerCall/transitionCall/recordAttendance) 경유해 SSE 정상 emit. 트리거: `/live?demo=1`(POST /api/demo/start) 또는 `DEMO_AUTO=1` 부팅. `/api/demo` GET=상태, POST start/stop. 배너에서 일시정지/재개. DEMO_STEP_MS로 간격 조정.
+- 자동 시연(EXPOOPSMVP-54): 서버측 플레이어가 결정적 시나리오를 4초 간격으로 재생 — 리시드 → 최통역 출근 → Beta 도착/호출 → 응답 → 상담 → 완료 → 퇴근 → 루프. 실제 도메인 함수(arriveBuyer/answerCall/transitionCall/recordAttendance) 경유해 SSE 정상 emit. 트리거: `/live?demo=1`(POST /api/demo/start) 또는 `DEMO_AUTO=1` 부팅. `/api/demo` GET=상태(running/enabled/stepMs), POST start/stop. 배너에서 일시정지/재개(재개는 진행 지점 유지). DEMO_STEP_MS로 간격 조정.
+  - 안전장치: `DEMO_ENABLED=1` 없으면 POST /api/demo/start → 403 DEMO_DISABLED — 리시드가 DB를 통째로 갈아엎으므로 운영 환경 보호. 데모 환경에서만 env 설정.
+  - 리시드는 트랜잭션 + 시나리오 배우(Beta·최통역) 라이브 상태 클리어 — 도착→호출 전 구간이 실제 전이로 재생. tick 전체 try/finally로 스텝 실패해도 루프 유지.
+  - 멀티뷰어: `/live` 마운트 시 GET /api/demo로 서버 상태 동기화 — 플래그 없어도 재생 중이면 배너 표시.
+  - 한계: 루프 리시드가 전체 데이터를 재생성(새 UUID)하므로 리셋 순간 진행 중이던 편집·응답 요청은 404 — 데모 전용 환경 전제로 허용. 타임라인에 런타임 시각과 시드 행사일(2026-10-29)이 혼재해 데모 이벤트는 리스트 하단에 붙음.
 - SSE: 재연결 시 클라이언트가 전체 상태 재조회(onopen → resync). 죽은 소켓 write는 제거.
 - 모든 화면에 샘플 데이터 고지 배너.
 

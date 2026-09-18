@@ -440,12 +440,14 @@ export function createApp(db) {
   // --- EXPOOPSMVP-54: 자동 시연 플레이어 ---
   // 결정적 시나리오를 서버가 재생 — 실제 도메인 함수 경유해 attendance/call.updated SSE emit
   // 트리거는 ?demo=1 클라이언트의 POST /api/demo/start 또는 DEMO_AUTO=1 부팅
+  // DEMO_ENABLED=1 필수 — 리시드가 DB를 통째로 갈아엎으므로 운영 환경 보호
   const DEMO_STEP_MS = Number(process.env.DEMO_STEP_MS) || 4000;
+  const DEMO_ENABLED = process.env.DEMO_ENABLED === '1';
   const demoBadge = (displayName, role) =>
     db.prepare('SELECT * FROM badges WHERE display_name=? AND role=? AND event_id=?')
       .get(displayName, role, currentEvent()?.id ?? '');
   const latestCallOf = (badgeId) =>
-    db.prepare('SELECT * FROM calls WHERE buyer_badge_id=? ORDER BY created_at DESC LIMIT 1').get(badgeId);
+    db.prepare('SELECT * FROM calls WHERE buyer_badge_id=? ORDER BY rowid DESC LIMIT 1').get(badgeId);
   const demoMatch = (badgeId) =>
     db.prepare('SELECT * FROM matches WHERE buyer_badge_id=? AND event_id=?').get(badgeId, currentEvent()?.id ?? '');
 
@@ -482,25 +484,56 @@ export function createApp(db) {
   ];
 
   let demoTimer = null;
+  let demoStep = null; // null = 다음 start에서 리시드부터. stop 후 resume은 진행 지점 유지
   function demoReset() {
-    seedSampleData(db, { live: true });
+    // 트랜잭션 — 리시드 중간에 읽는 요청이 빈 DB를 보지 않도록
+    db.exec('BEGIN');
+    try {
+      seedSampleData(db, { live: true });
+      // 시나리오 배우(Beta·최통역)의 라이브 상태 제거 — 도착→호출→응답→상담→완료 전 구간을
+      // 실제 전이로 재생하기 위해 (라이브 시드의 Beta 도착+cancelled 콜이 재사용되면 시나리오 스킵)
+      const beta = demoBadge('Buyer Beta', 'buyer');
+      if (beta) {
+        db.prepare('DELETE FROM calls WHERE buyer_badge_id=?').run(beta.id);
+        db.prepare('DELETE FROM attendance_records WHERE badge_id=?').run(beta.id);
+      }
+      const choi = demoBadge('최통역', 'interpreter');
+      if (choi) db.prepare('DELETE FROM attendance_records WHERE badge_id=?').run(choi.id);
+      db.exec('COMMIT');
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
     sse.broadcast('attendance.updated', { reset: true });
     sse.broadcast('call.updated', { reset: true });
   }
   function demoStart() {
     if (demoTimer) return;
-    demoReset();
-    let i = 0;
-    const tick = () => {
-      if (i >= DEMO_STEPS.length) {
+    try {
+      if (demoStep === null) {
         demoReset();
-        i = 0;
-      } else {
-        try { DEMO_STEPS[i](); } catch (e) { console.error('demo step', i, e.message); }
-        i += 1;
+        demoStep = 0;
       }
-      demoTimer = setTimeout(tick, DEMO_STEP_MS);
-      if (demoTimer.unref) demoTimer.unref();
+    } catch (e) {
+      console.error('demo reset', e.message);
+      return;
+    }
+    const tick = () => {
+      try {
+        if (demoStep >= DEMO_STEPS.length) {
+          demoReset();
+          demoStep = 0;
+        } else {
+          DEMO_STEPS[demoStep]();
+          demoStep += 1;
+        }
+      } catch (e) {
+        console.error('demo step', demoStep, e.message);
+      } finally {
+        // 스텝/리시드 실패해도 루프는 유지 (unhandled throw로 프로세스 죽는 것 방지)
+        demoTimer = setTimeout(tick, DEMO_STEP_MS);
+        if (demoTimer.unref) demoTimer.unref();
+      }
     };
     demoTimer = setTimeout(tick, DEMO_STEP_MS);
     if (demoTimer.unref) demoTimer.unref();
@@ -510,10 +543,16 @@ export function createApp(db) {
     demoTimer = null;
   }
 
-  app.get('/api/demo', (req, res) => res.json({ running: !!demoTimer, stepMs: DEMO_STEP_MS }));
-  app.post('/api/demo/start', (req, res) => { demoStart(); res.json({ running: true }); });
+  app.get('/api/demo', (req, res) => res.json({ running: !!demoTimer, enabled: DEMO_ENABLED, stepMs: DEMO_STEP_MS }));
+  app.post('/api/demo/start', (req, res, next) => {
+    try {
+      if (!DEMO_ENABLED) throw err.demoDisabled();
+      demoStart();
+      res.json({ running: true });
+    } catch (e) { next(e); }
+  });
   app.post('/api/demo/stop', (req, res) => { demoStop(); res.json({ running: false }); });
-  if (process.env.DEMO_AUTO === '1') demoStart();
+  if (DEMO_ENABLED && process.env.DEMO_AUTO === '1') demoStart();
 
   app.use(errorHandler);
   return app;

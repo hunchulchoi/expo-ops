@@ -484,14 +484,31 @@ describe('LiveView', () => {
   it('?demo=1 starts server demo player and shows pause banner', async () => {
     mockRouteQuery.value = { demo: '1' };
     try {
+      api.post.mockResolvedValue({ running: true });
       const w = mountLive();
       await flushPromises();
       expect(api.post).toHaveBeenCalledWith('/api/demo/start');
       const banner = w.find('.demo-live-banner');
       expect(banner.exists()).toBe(true);
       expect(banner.text()).toContain('자동 시연 중');
+      api.post.mockResolvedValue({ running: false });
       await banner.find('button').trigger('click');
+      await flushPromises();
       expect(api.post).toHaveBeenCalledWith('/api/demo/stop');
+      expect(banner.text()).toContain('일시정지');
+    } finally {
+      mockRouteQuery.value = {};
+    }
+  });
+
+  it('demo start fails (DEMO_DISABLED) → banner shows paused, no crash', async () => {
+    mockRouteQuery.value = { demo: '1' };
+    try {
+      api.post.mockRejectedValue(new ApiFail(403, 'DEMO_DISABLED', 'disabled'));
+      const w = mountLive();
+      await flushPromises();
+      const banner = w.find('.demo-live-banner');
+      expect(banner.exists()).toBe(true);
       expect(banner.text()).toContain('일시정지');
     } finally {
       mockRouteQuery.value = {};
@@ -503,6 +520,18 @@ describe('LiveView', () => {
     await flushPromises();
     expect(api.post).not.toHaveBeenCalledWith('/api/demo/start');
     expect(w.find('.demo-live-banner').exists()).toBe(false);
+  });
+
+  it('no flag but server already running (DEMO_AUTO/other viewer) → banner synced to playing', async () => {
+    api.get.mockImplementation((url) =>
+      Promise.resolve(
+        { '/api/attendance/summary': SUMMARY, '/api/board': BOARD, '/api/calls': CALLS, '/api/demo': { running: true } }[url]
+      )
+    );
+    const w = mount(LiveView);
+    await flushPromises();
+    expect(api.post).not.toHaveBeenCalledWith('/api/demo/start'); // 플래그 없으면 시작 요청 안 함
+    expect(w.find('.demo-live-banner').text()).toContain('자동 시연 중');
   });
 
   it('interpreter edit opens modal and patches the record', async () => {
