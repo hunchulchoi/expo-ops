@@ -23,8 +23,16 @@ const ICONS = {
       <div class="wordmark"><img src="/logo.svg" alt="ExpoOps" class="brand-logo" /></div>
       <h1>{{ t('home.title') }}</h1>
       <p>{{ t('home.hero') }}</p>
-      <ol class="demo-steps">
-        <li v-for="(s, i) in [0, 1, 2]" :key="i"><span class="step-num">{{ i + 1 }}</span>{{ t(`home.steps[${i}]`) }}</li>
+      <ol class="demo-steps flow">
+        <li v-for="(s, i) in [0, 1, 2]" :key="i" class="flow-node">
+          <span class="step-num">{{ i + 1 }}</span>
+          <span class="flow-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path :d="[ICONS.scan, ICONS.headset, ICONS.note][i]" />
+            </svg>
+          </span>
+          <span class="flow-label">{{ t(`home.steps[${i}]`) }}</span>
+        </li>
       </ol>
       <router-link to="/scan" class="cta">{{ t('home.cta') }}</router-link>
     </div>

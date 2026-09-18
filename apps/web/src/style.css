@@ -286,6 +286,28 @@ input[readonly] { color: var(--muted); }
 }
 .cta:hover { filter: brightness(1.1); }
 
+/* ---- 시연 흐름 인포그래픽: 스캔 → 호출 → 상담 3노드 플로우 ---- */
+.demo-steps.flow { flex-direction: row; justify-content: center; gap: 34px; margin-top: 28px; }
+.flow-node {
+  position: relative; flex-direction: column; gap: 8px;
+  width: 160px; padding: 20px 12px 14px;
+  border: 1px solid var(--line); border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted); text-align: center;
+}
+.flow-node .step-num { position: absolute; top: -11px; left: 14px; background: var(--bg); padding: 0 3px; }
+.flow-icon { color: var(--accent); }
+.flow-icon svg { width: 30px; height: 30px; display: block; }
+.flow-label { font-size: 12.5px; line-height: 1.5; }
+.flow-node:not(:last-child)::after {
+  content: '›'; position: absolute; right: -26px; top: 42px;
+  color: var(--accent); font-size: 26px; font-weight: 700;
+}
+@media (max-width: 640px) {
+  .demo-steps.flow { flex-direction: column; align-items: center; gap: 26px; }
+  .flow-node:not(:last-child)::after { content: '⌄'; top: auto; bottom: -30px; right: 50%; transform: translateX(50%); }
+}
+
 .guide-line { color: var(--muted); font-size: 14px; margin: 4px 0 14px; }
 .error-hint { display: block; margin-top: 4px; font-size: 13px; color: var(--text); opacity: 0.85; }
 
