@@ -39,7 +39,7 @@
 ## 서비스 상세
 
 ### 1. `api` 서비스
-- **Base Image**: `node:22-alpine`
+- **Base Image**: `node:22.23.4-alpine`
 - **빌드 방식**: 루트 workspace 기반 의존성 설치(`npm ci --workspace=@expo-ops/api --omit=dev`)
 - **Healthcheck**: `wget -qO- http://localhost:3101/api/event/current`
 - **네트워크**: `default` (expo-ops_default), `traefik_default`, `postgres_default`, `minio_default`
@@ -48,7 +48,7 @@
   - `sablier.group=expo-ops`
 
 ### 2. `web` 서비스
-- **Base Image**: `nginx:1.27-alpine` (빌더: `node:22-alpine`)
+- **Base Image**: `nginx:1.27-alpine` (빌더: `node:22.23.4-alpine`)
 - **빌드 방식**: Vite 멀티스테이지 정적 파일 빌드 후 Nginx 컨테이너로 복사
 - **Healthcheck**: `wget -qO- http://127.0.0.1/`
 - **네트워크**: `default` (expo-ops_default), `traefik_default`

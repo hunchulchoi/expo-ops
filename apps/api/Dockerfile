@@ -1,4 +1,4 @@
-FROM node:22-alpine AS runner
+FROM node:22.23.4-alpine AS runner
 WORKDIR /app
 
 COPY package*.json ./
